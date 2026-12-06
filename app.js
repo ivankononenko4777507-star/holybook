@@ -1,0 +1,189 @@
+'use strict';
+const by=id=>document.getElementById(id);
+const view=by('view'), tabs=by('tabs'), over=by('overlay'), dialog=by('dialog');
+let data={songs:[],lists:[],members:[]}, screen='library', tab='songs', list=0, selected=0, picking=false, favorite=false, query='', draft=null;
+let zoom=Number(localStorage.getItem('zoom'))||16, timer;
+function el(tag,text='',cls=''){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
+function button(text,fn,cls=''){const b=el('button',text,cls);b.type='button';b.onclick=fn;return b;}
+function row(...items){const n=el('div','','row');n.append(...items);return n;}
+function toast(msg){by('toast').textContent=msg;by('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>by('toast').hidden=true,3200);}
+function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
+function closeModal(){over.hidden=true;clear(dialog);}
+function modal(title,...items){clear(dialog);dialog.append(el('h2',title),...items);over.hidden=false;}
+function confirmAction(title,fn,yes='Удалить'){modal(title,row(button('Отмена',closeModal),button(yes,()=>{closeModal();fn();},'primary')));}
+function editName(title,value,fn){const field=el('input');field.value=value;modal(title,field,row(button('Отмена',closeModal),button('Сохранить',()=>{if(!field.value.trim())return field.focus();closeModal();fn(field.value.trim());},'primary')));field.focus();}
+function entry(t,fn){return button(t,()=>{closeModal();fn();},'entry');}
+let saving=false;
+const updates = typeof BroadcastChannel === 'function' ? new BroadcastChannel('holybook:' + new URL('./',document.baseURI).pathname) : null;
+async function write(action,params,fn){
+    if(saving)return;
+    saving=true;
+    try{
+        const result=await Catalog.change(action,{...params});
+        data=result.data;
+        if(fn)fn(result.id);
+        render();
+        updates?.postMessage('changed');
+        navigator.storage?.persist?.().catch(()=>{});
+    }catch(e){toast(e.message);}
+    finally{saving=false;}
+}
+function song(){return data.songs.find(s=>s.id===selected);}
+function currentList(){return data.lists.find(s=>s.id===list);}
+function memberIds(){return data.members.filter(m=>m.setlist_id===list).map(m=>m.song_id);}
+async function refreshCatalog(){
+    try{
+        data=await Catalog.read();
+        if(!currentList())list=data.lists[0]?.id||0;
+        if(screen==='detail'&&!song())screen='library';
+        if(screen!=='edit' && over.hidden && document.activeElement?.type!=='search')render();
+    }catch(e){
+        if(view.getAttribute('aria-busy')==='true'){
+            clear(view);
+            view.append(el('p','Не удалось открыть хранилище песен. Проверьте доступное место и разрешения Safari.'),button('Повторить',()=>location.reload()));
+        }
+        toast(e.message);
+    }finally{view.removeAttribute('aria-busy');}
+}
+function setTab(value){tab=value;screen='library';query='';picking=false;render();}
+function choices(original){return original.endsWith('m')?Chords.keys.map(k=>k+'m'):Chords.keys;}
+function selectBox(values,value,onchange){
+    const n=el('select');values.forEach(([k,t])=>{const o=el('option',t);o.value=k;n.append(o);});
+    n.value=value;n.onchange=()=>onchange(n.value);return n;
+}
+function openSong(id){selected=id;screen='detail';render();window.scrollTo(0,0);}
+function filtered(){
+    const words=query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    const byId=new Map(data.songs.map(s=>[s.id,s]));
+    const all=tab==='sets'&&!picking?memberIds().map(i=>byId.get(i)).filter(Boolean):
+        data.songs.slice().sort((a,b)=>a.title.localeCompare(b.title,'ru')||a.id-b.id);
+    return all.filter(s=>(tab!=='songs'||!favorite||s.favorite)&&words.every(w=>(s.title+' '+s.author+' '+s.body).toLocaleLowerCase().includes(w)));
+}
+function listRows(box){
+    clear(box);const songs=filtered(),ids=memberIds();
+    if(!songs.length){box.append(el('p',query?'Ничего не найдено':picking?'Каталог пока пуст':tab==='sets'?'В этом списке пока нет песен':favorite?'Пока нет избранных песен':'Добавьте первую песню или перенесите базу с компьютера.','empty'));return;}
+    const ul=el('ol','','list');box.append(ul);
+    songs.forEach((s,i)=>{
+        const item=el('li'), main=button('',()=>picking?write(ids.includes(s.id)?'remove':'add',{id:s.id,list}):openSong(s.id),'song');
+        main.append(el('span',String(i+1)+'.','num'));
+        if(picking){main.setAttribute('aria-pressed',String(ids.includes(s.id)));if(ids.includes(s.id))main.append(el('span','✓','tick'));}
+        main.append(el('span',s.title,'caption'));item.append(main);
+        if(tab==='sets'&&!picking){
+            const idx=ids.indexOf(s.id);
+            for(const [label,step] of [['↑',-1],['↓',1]]){
+                const other=ids[idx+step],move=button(label,()=>write('move',{id:s.id,list,other}),'mini');
+                move.setAttribute('aria-label',step<0?'Выше':'Ниже');move.disabled=!other||!!query;item.append(move);
+            }
+        }
+        ul.append(item);
+    });
+}
+function library(){
+    if(tab==='sets'){
+        if(!currentList()&&data.lists.length)list=data.lists[0].id;
+        const bar=row();if(data.lists.length){
+            const sel=selectBox(data.lists.map(l=>[l.id,l.name]),list,v=>{list=+v;query='';picking=false;render();});
+            sel.setAttribute('aria-label','Список на служение');bar.append(sel);
+        }
+        bar.append(button('+ Список',()=>editName('Название списка','',name=>write('newList',{name},id=>{list=id;query='';picking=true;}))));
+        view.append(bar);
+        if(!currentList()){view.append(el('p','Создайте список, чтобы выбрать песни на служение.','empty'));return;}
+        view.append(row(button(picking?'Готово':'Выбрать песни из каталога',()=>{picking=!picking;query='';render();},'primary')));
+    }else view.append(row(button('+ Добавить песню',()=>beginEditor(null),'primary'),button(favorite?'★ Избранное':'☆ Избранное',()=>{favorite=!favorite;render();})));
+    const search=el('input');search.type='search';search.placeholder='Поиск по названию, автору, тексту';search.setAttribute('aria-label','Поиск песен');search.value=query;
+    const box=el('div');view.append(search,box);search.oninput=()=>{query=search.value;listRows(box);};listRows(box);
+}
+function detail(){
+    const s=song();if(!s){screen='library';return render();}
+    view.append(el('h1',s.title),el('p',[s.author,'Оригинал '+s.song_key,'Сейчас '+s.current_key].filter(Boolean).join(' · '),'muted'));
+    const pick=k=>write('key',{id:s.id,key:k});
+    const keys=choices(s.song_key);if(!keys.includes(s.current_key))keys.push(s.current_key);
+    const select=selectBox(keys.map(k=>[k,k]),s.current_key,pick);select.setAttribute('aria-label','Тональность');
+    const shift=n=>pick(Chords.shift(s.current_key,n,Chords.flatKeys.has(s.current_key)));
+    view.append(row(button('−',()=>shift(-1),'mini'),select,button('+',()=>shift(1),'mini'),button('Сброс',()=>pick(s.song_key)),
+        button(s.favorite?'★':'☆',()=>write('favorite',{id:s.id}),'mini')));
+    const sheet=el('div','','sheet');
+    for(const [kind,line] of Chords.sheet(s.body,s.song_key,s.current_key))
+        sheet.append(el('div',line||'\u00a0',kind));
+    sheet.style.fontSize=zoom+'px';
+    const fontBy=n=>{zoom=Math.max(11,Math.min(32,zoom+n));localStorage.setItem('zoom',zoom);render();};
+    view.append(sheet,row(button('А−',()=>fontBy(-1)),button('А+',()=>fontBy(1)),button('Редактировать',()=>beginEditor(s))));
+}
+function persistDraft(){if(draft){try{localStorage.setItem('draft',JSON.stringify(draft));}catch(e){/* The saved catalog remains available if draft storage is full. */}}}
+function beginEditor(s){
+    let old;try{old=JSON.parse(localStorage.getItem('draft'));}catch(e){}
+    const start=resume=>{draft=resume?old:{id:s?s.id:0,title:s?s.title:'',author:s?s.author:'',key:s?s.song_key:'G',body:s?s.body:''};
+        screen='edit';render();window.scrollTo(0,0);};
+    if(old&&old.id===(s?s.id:0))modal('Открыть черновик?',row(button('Начать заново',()=>{closeModal();localStorage.removeItem('draft');start(false);}),button('Открыть',()=>{closeModal();start(true);},'primary')));
+    else start(false);
+}
+function editor(){
+    view.append(el('h1',draft.id?'Редактировать песню':'Добавить песню'));
+    const getLink=()=>{const v=el('input');v.type='url';v.placeholder='https://holychords.pro/5378';
+        modal('Песня из HolyChords',el('p','Откройте песню, нажмите на значок копирования над аккордами и вернитесь сюда. Затем нажмите «Из буфера».'),v,row(button('Отмена',closeModal),button('Открыть песню',()=>{
+            let url;try{url=new URL(v.value.trim());}catch{}
+            if(!url||url.protocol!=='https:'||!['holychords.pro','www.holychords.pro'].includes(url.hostname)||!/^\/\d+\/?$/.test(url.pathname)||url.username||url.password||url.port){toast('Введите ссылку на песню с holychords.pro');return;}
+            persistDraft();window.open(url.href,'_blank','noopener,noreferrer');closeModal();
+        },'primary')));v.focus();};
+    view.append(row(button('Из HolyChords.pro',getLink),button('Из буфера',pasteSong)));
+    for(const [name,label] of [['title','Название'],['author','Исполнитель'],['key','Оригинальная тональность'],['body','Текст и аккорды']]){
+        const lab=el('label',label);lab.htmlFor='field-'+name;let input;
+        if(name==='key'){
+            const ks=[...choices('C'),...choices('Cm')];if(!ks.includes(draft.key))ks.push(draft.key);
+            input=selectBox(ks.map(k=>[k,k]),draft.key,k=>{draft.key=k;persistDraft();});
+        }else{
+            input=el(name==='body'?'textarea':'input');input.value=draft[name];input.oninput=()=>{draft[name]=input.value;persistDraft();};
+            if(name==='body'){input.spellcheck=false;input.wrap='off';}
+        }
+        input.id=lab.htmlFor;view.append(lab,input);
+    }
+    const foot=el('div','','editorfoot');foot.append(button('Сохранить песню',()=>write('song',draft,id=>{
+        localStorage.removeItem('draft');draft=null;selected=id;screen='detail';
+    }),'primary'));view.append(foot);
+}
+function receivedSong(p){
+    if(screen!=='edit'||!draft)return;
+    let text=(p.text||'').replace(/\r\n?/g,'\n').replace(/[\u00a0\u202f]/g,' ').replace(/^\n+|\n+$/g,'');
+    const lines=text.split('\n');let title=p.title||'',author=p.author||'';
+    if(/^https?:\/\/(?:www\.)?holychords\.pro\/\d+\/?(?:[?#].*)?$/i.test(lines[lines.length-1].trim())){
+        lines.pop(); if(lines.length>2&&!lines[1].trim()&&(title||!Chords.infer(lines[0]))){
+            const heading=lines.shift().trim();if(!title)title=heading;
+            lines.shift();
+        }
+        text=lines.join('\n').replace(/^\n+|\n+$/g,'');
+    }
+    if(!text.trim()){toast('В буфере нет текста песни');return;}
+    const k=Chords.infer(text);
+    const put=()=>{draft.title=title||draft.title;draft.author=author||draft.author;draft.body=text;draft.key=k||draft.key;persistDraft();render();};
+    if(!k)confirmAction('В копии только слова. Вставить их?',put,'Вставить');
+    else if(draft.body.trim()||draft.title.trim())confirmAction('Заменить данные в редакторе?',put,'Заменить');
+    else put();
+}
+function menu(){
+    const entries=[];
+    if(screen==='detail')entries.push(entry('Удалить песню',()=>confirmAction('Удалить песню из каталога?',()=>write('removeSong',{id:selected},()=>{screen='library';}))));
+    if(screen==='library'&&tab==='sets'&&currentList()){
+        entries.push(entry('Переименовать список',()=>editName('Название списка',currentList().name,name=>write('rename',{list,name}))),
+            entry('Удалить список',()=>confirmAction('Удалить список на служение? Песни останутся в каталоге.',()=>write('removeList',{list},()=>{list=0;picking=false;}))));
+    }
+    entries.push(entry('Сохранить резервную копию',exportBackup),entry('Восстановить из файла .db',chooseBackup),entry('На экран «Домой»',installHelp),entry('Закрыть',()=>{}));
+    modal('Меню',...entries);
+}
+function goBack(){
+    if(!over.hidden){closeModal();return true;}
+    if(screen==='edit'){persistDraft();screen=draft.id?'detail':'library';draft=null;render();return true;}
+    if(screen==='detail'){screen='library';render();return true;}
+    if(picking||query){picking=false;query='';render();return true;}
+    if(tab==='sets'){setTab('songs');return true;}
+    return false;
+}
+function render(){
+    clear(view);tabs.hidden=screen!=='library';by('back').hidden=screen==='library'&&!picking;
+    by('all').className=tab==='songs'?'active':'';by('services').className=tab==='sets'?'active':'';
+    if(screen==='library')library();else if(screen==='detail')detail();else editor();
+}
+if(updates)updates.onmessage=refreshCatalog;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden && screen!=='edit')refreshCatalog();});
+by('back').onclick=goBack;by('all').onclick=()=>setTab('songs');by('services').onclick=()=>setTab('sets');by('more').onclick=menu;
+over.onclick=e=>{if(e.target===over)closeModal();};
+refreshCatalog();

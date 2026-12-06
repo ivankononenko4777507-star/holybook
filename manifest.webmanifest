@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "lang": "ru",
+  "name": "HolyBook — каталог песен",
+  "short_name": "HolyBook",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#008896",
+  "background_color": "#f4f8f8",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

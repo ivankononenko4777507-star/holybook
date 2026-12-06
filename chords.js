@@ -1,0 +1,84 @@
+const Chords = (() => {
+    const sharp = 'C C# D D# E F F# G G# A A# B'.split(' ');
+    const flat = 'C Db D Eb E F Gb G Ab A Bb B'.split(' ');
+    const keys = 'C C# Db D D# Eb E F F# Gb G G# Ab A A# Bb B'.split(' ');
+    const flatKeys = new Set('F Bb Eb Ab Db Gb Cm Dm Gm Fm Bbm Ebm Abm Dbm Gbm'.split(' '));
+    const notes = {H:11,Cb:11,'B#':0,'E#':5,Fb:4};
+    flat.forEach((note,i)=>notes[note]=i);sharp.forEach((note,i)=>notes[note]=i);
+    const pat=/^([A-GH][#b]?)((?:maj|min|dim|aug|sus|add|omit|no|alt|m|M|\d|[#b+°øΔ()\-,])*)(?:\/([A-GH][#b]?))?$/;
+    const section=/^\s*[[({]?\s*(куплет|припев|бридж|мост|вступление|проигрыш|концовка|кода|интро|аутро|verse|chorus|bridge|intro|outro|interlude|pre-chorus|tag)(?:\s|:|\d|[\])}]|$)/i;
+    function parse(v){const g=pat.exec(v.replace(/♯/g,'#').replace(/♭/g,'b')); return g&&g[1] in notes&&(!g[3]||g[3] in notes)?g:null;}
+    function pitch(k){return notes[k.replace(/m$/,'')];}
+    function shift(v,steps,flats){
+        const g=parse(v);if(!g||steps%12===0)return v;
+        const names=flats?flat:sharp;
+        const root=n=>names[(notes[n]+(steps%12)+12)%12];
+        return root(g[1])+g[2]+(g[3]?'/'+root(g[3]):'');
+    }
+    function tokens(line,forced=false){
+        const out=[];
+        const pattern=/[^\s|:;]+/g;
+        let m;
+        while((m=pattern.exec(line))!==null){
+            let token=m[0];
+            if(!parse(token))token=token.replace(/^\[|\]$/g,'').replace(/^\((.*)\)$/,'$1').replace(/,$/,'');
+            if(parse(token))out.push({token,pos:m.index+m[0].indexOf(token)});
+            else if(!forced&&!/^(?:[xх×]\d+|\d+[xх×]|[%/–—()[\]-]+|N\.?C\.?|\([xх×]\d+\))$/i.test(m[0]))return [];
+        }
+        return out;
+    }
+    function sheet(body,original,target){
+        const steps=pitch(target)-pitch(original),flats=flatKeys.has(target),out=[];
+        let pads=[];
+        for(let line of body.replace(/\r\n?/g,'\n').split('\n')){
+            if(line.includes('\t'))line=line.split('\t').reduce((a,b)=>a+' '.repeat(4-a.length%4)+b);
+            const forced=line.startsWith('!аккорды! '),plain=line.startsWith('!текст! ');
+            if(forced||plain)line=line.slice(forced?10:8);
+            const spans=plain?[]:tokens(line,forced);
+            if(spans.length){
+                let result='',last=0;pads=[];
+                for(const part of spans){
+                    let gap=line.slice(last,part.pos);
+                    const pos=result.length+gap.length;
+                    if(pos>part.pos&&/^ +$/.test(gap)){
+                        const cut=Math.min(pos-part.pos,gap.length-1);gap=gap.slice(cut);
+                    }
+                    result+=gap;
+                    if(result.length>part.pos)pads.push([part.pos,result.length-part.pos]);
+                    result+=shift(part.token,steps,flats);last=part.pos+part.token.length;
+                    const size=shift(part.token,steps,flats).length-part.token.length;
+                    if(size<0&&last<line.length)result+=' '.repeat(-size);
+                }
+                out.push(['chord',result+line.slice(last)]);continue;
+            }
+            if(!plain&&/\[[^\]]+\]/.test(line)){
+                let text='',above='',end=0;
+                const inline=/\[([^\][\n]+)\]/g;
+                let m;
+                while((m=inline.exec(line))!==null){
+                    if(!parse(m[1]))continue;
+                    text+=line.slice(end,m.index);
+                    const pos=Math.max(text.length,above?above.length+1:0);
+                    text=text.padEnd(pos);above=above.padEnd(pos)+shift(m[1],steps,flats);
+                    end=m.index+m[0].length;
+                }
+                if(above){out.push(['chord',above]);line=text+line.slice(end);pads=[];}
+            }
+            let offset=0;
+            if(line.trim()&&!section.test(line)){
+                for(const [at,total] of pads){const extra=total-offset;if(extra>0&&at+offset<line.length){line=line.slice(0,at+offset)+' '.repeat(extra)+line.slice(at+offset);offset+=extra;}}
+            }
+            pads=[];out.push([section.test(line)?'section':'lyric',line]);
+        }
+        return out;
+    }
+    function infer(body){
+        for(const [kind,line] of sheet(body,'C','C')){
+            if(kind!=='chord')continue;
+            const first=tokens(line,true)[0];
+            if(first){const g=parse(first.token);return (g[1]==='H'?'B':g[1])+(/^m(?!aj)/.test(g[2])?'m':'');}
+        }
+        return '';
+    }
+    return {keys,shift,flatKeys,sheet,infer};
+})();
