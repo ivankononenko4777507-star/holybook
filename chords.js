@@ -27,14 +27,36 @@ const Chords = (() => {
         }
         return out;
     }
-    function sheet(body,original,target){
+    function capoKey(sounding,fret){
+        if(!fret)return sounding;
+        const minor=sounding.endsWith('m'),index=(pitch(sounding)-fret+12)%12;
+        let flats=sounding.includes('b');
+        if(!/[#b]/.test(sounding))flats=(minor?[3,10]:[1,3,8,10]).includes(index);
+        return (flats?flat:sharp)[index]+(minor?'m':'');
+    }
+    function degreeChord(token,key){
+        const g=parse(token);if(!g)return token;
+        const names=['1','♭2','2','♭3','3','4','♯4','5','♭6','6','♭7','7'];
+        const major=(pitch(key)+(key.endsWith('m')?3:0))%12;
+        const degree=note=>names[(notes[note]-major+12)%12];
+        const suffix=/^[0-9]/.test(g[2])?'('+g[2]+')':g[2];
+        return degree(g[1])+suffix+(g[3]?'/'+degree(g[3]):'');
+    }
+    function sheet(body,original,target,numbers=false,showChords=true){
         const steps=pitch(target)-pitch(original),flats=flatKeys.has(target),out=[];
+        const format=token=>numbers?degreeChord(token,original):shift(token,steps,flats);
         let pads=[];
         for(let line of body.replace(/\r\n?/g,'\n').split('\n')){
             if(line.includes('\t'))line=line.split('\t').reduce((a,b)=>a+' '.repeat(4-a.length%4)+b);
             const forced=line.startsWith('!аккорды! '),plain=line.startsWith('!текст! ');
             if(forced||plain)line=line.slice(forced?10:8);
             const spans=plain?[]:tokens(line,forced);
+            if(!showChords){
+                if(!plain&&(forced||spans.length))continue;
+                const lyric=plain?line:line.replace(/\[([^\][\n]+)\]/g,(full,token)=>parse(token)?'':full);
+                if(lyric.trim()||!line.trim())out.push([!plain&&section.test(lyric)?'section':'lyric',lyric]);
+                continue;
+            }
             if(spans.length){
                 let result='',last=0;pads=[];
                 for(const part of spans){
@@ -45,8 +67,8 @@ const Chords = (() => {
                     }
                     result+=gap;
                     if(result.length>part.pos)pads.push([part.pos,result.length-part.pos]);
-                    result+=shift(part.token,steps,flats);last=part.pos+part.token.length;
-                    const size=shift(part.token,steps,flats).length-part.token.length;
+                    result+=format(part.token);last=part.pos+part.token.length;
+                    const size=format(part.token).length-part.token.length;
                     if(size<0&&last<line.length)result+=' '.repeat(-size);
                 }
                 out.push(['chord',result+line.slice(last)]);continue;
@@ -59,7 +81,7 @@ const Chords = (() => {
                     if(!parse(m[1]))continue;
                     text+=line.slice(end,m.index);
                     const pos=Math.max(text.length,above?above.length+1:0);
-                    text=text.padEnd(pos);above=above.padEnd(pos)+shift(m[1],steps,flats);
+                    text=text.padEnd(pos);above=above.padEnd(pos)+format(m[1]);
                     end=m.index+m[0].length;
                 }
                 if(above){out.push(['chord',above]);line=text+line.slice(end);pads=[];}
@@ -80,5 +102,5 @@ const Chords = (() => {
         }
         return '';
     }
-    return {keys,shift,flatKeys,sheet,infer};
+    return {keys,shift,flatKeys,sheet,infer,capoKey,degreeChord};
 })();

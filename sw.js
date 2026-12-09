@@ -1,14 +1,17 @@
 'use strict';
 
 const prefix='holybook:'+new URL(self.registration.scope).pathname+':';
-const cacheName=prefix+'2026-12-06.1';
-const files=['./','./index.html','./manifest.webmanifest','./catalog.js','./app.js','./chords.js','./style.css','./web.js','./ivan-signature.png','./icon-180.png','./icon-192.png','./icon-512.png','./vendor/sql-wasm.js','./vendor/sql-wasm.wasm'];
+const cacheName=prefix+'1.10.03';
+const files=['./','./index.html','./manifest.webmanifest','./catalog.js','./app.js','./chords.js','./music.js','./style.css','./web.js','./ivan-signature.png','./icon-180.png','./icon-192.png','./icon-512.png','./vendor/sql-wasm.js','./vendor/sql-wasm.wasm'];
 const shell=new URL('./index.html',self.registration.scope).href;
 self.addEventListener('install',event=>{
     event.waitUntil((async()=>{
         const cache=await caches.open(cacheName);
         await cache.addAll(files.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})));
     })());
+});
+self.addEventListener('message',event=>{
+    if(event.data?.type==='apply-update')event.waitUntil(self.skipWaiting());
 });
 self.addEventListener('activate',event=>{
     event.waitUntil((async()=>{

@@ -95,15 +95,13 @@ function library(){
 }
 function detail(){
     const s=song();if(!s){screen='library';return render();}
-    view.append(el('h1',s.title),el('p',[s.author,'Оригинал '+s.song_key,'Сейчас '+s.current_key].filter(Boolean).join(' · '),'muted'));
-    const pick=k=>write('key',{id:s.id,key:k});
-    const keys=choices(s.song_key);if(!keys.includes(s.current_key))keys.push(s.current_key);
-    const select=selectBox(keys.map(k=>[k,k]),s.current_key,pick);select.setAttribute('aria-label','Тональность');
-    const shift=n=>pick(Chords.shift(s.current_key,n,Chords.flatKeys.has(s.current_key)));
-    view.append(row(button('−',()=>shift(-1),'mini'),select,button('+',()=>shift(1),'mini'),button('Сброс',()=>pick(s.song_key)),
-        button(s.favorite?'★':'☆',()=>write('favorite',{id:s.id}),'mini')));
+    view.append(el('h1',s.title));
+    const meta=el('p','','muted');view.append(meta);
+    const keys=choices(s.song_key).slice();if(!keys.includes(s.current_key))keys.push(s.current_key);
+    const mode=PerformanceControls.controls(s,keys,k=>write('key',{id:s.id,key:k}));
+    meta.textContent=[s.author,'Оригинал '+s.song_key,'Звучит '+s.current_key,mode.fret?'Играть '+mode.shapes:''].filter(Boolean).join(' · ');
     const sheet=el('div','','sheet');
-    for(const [kind,line] of Chords.sheet(s.body,s.song_key,s.current_key))
+    for(const [kind,line] of Chords.sheet(s.body,s.song_key,mode.shapes,mode.numbers,mode.visible))
         sheet.append(el('div',line||'\u00a0',kind));
     sheet.style.fontSize=zoom+'px';
     const fontBy=n=>{zoom=Math.max(11,Math.min(32,zoom+n));localStorage.setItem('zoom',zoom);render();};
@@ -178,6 +176,7 @@ function goBack(){
     return false;
 }
 function render(){
+    PerformanceControls.switchSong(screen==='detail'?selected:null);
     clear(view);tabs.hidden=screen!=='library';by('back').hidden=screen==='library'&&!picking;
     by('all').className=tab==='songs'?'active':'';by('services').className=tab==='sets'?'active':'';
     if(screen==='library')library();else if(screen==='detail')detail();else editor();

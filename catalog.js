@@ -119,12 +119,12 @@ const Catalog = (() => {
         await open;
         if (file.size > 64*1024*1024) throw Error('Размер копии превышает 64 МБ');
         const input = new Uint8Array(await file.arrayBuffer());
-        if (String.fromCharCode(...input.slice(0,16)) !== 'SQLite format 3\0') throw Error('Выберите файл базы HolyBook.db');
+        if (String.fromCharCode(...input.slice(0,16)) !== 'SQLite format 3\0') throw Error('Выберите резервную копию каталога (.db)');
         const source = new engine.Database(input);
         try {
             source.run('PRAGMA trusted_schema=OFF; PRAGMA query_only=ON');
             const tables = new Set(rows(source,'PRAGMA table_list').filter(t=>t.type==='table' && t.schema==='main').map(t=>t.name));
-            if (!tables.has('songs')) throw Error('В файле нет каталога HolyBook');
+            if (!tables.has('songs')) throw Error('В файле нет каталога песен HolyPad');
             const songs = rows(source,'SELECT id,title,author,song_key,body,favorite FROM songs');
             const keys = tables.has('song_keys') ? rows(source,'SELECT song_id,selected_key FROM song_keys') : [];
             const lists = tables.has('setlists') ? rows(source,'SELECT id,name FROM setlists') : [];

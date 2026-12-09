@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#008896"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-180.png"><link rel="icon" href="./icon-192.png"><title>HolyBook</title><link rel="stylesheet" href="style.css"></head>
-<body><header><button id="back" aria-label="Назад" hidden>‹</button><img class="app-mark" src="icon-192.png" alt="" width="34" height="34"><b class="brand">Holy<span class="brand-book">Book<img class="signature" src="ivan-signature.png" width="302" height="63" alt="by Ivan Kononenko"></span></b><button id="more" aria-label="Меню">⋯</button></header>
+<meta name="theme-color" content="#008896"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-180.png"><link rel="icon" href="./icon-192.png"><title>HolyPad</title><link rel="stylesheet" href="style.css"></head>
+<body><header><button id="back" aria-label="Назад" hidden>‹</button><img class="app-mark" src="icon-192.png" alt="" width="34" height="34"><b class="brand">Holy<span class="brand-book">Pad<img class="signature" src="ivan-signature.png" width="302" height="63" alt="by Ivan Kononenko"></span></b><button id="more" aria-label="Меню">⋯</button></header><aside id="app-update" hidden aria-live="polite">
+<span>Доступно обновление HolyPad</span><button id="update-apply" class="primary">Обновить</button><button id="update-later">Позже</button>
+</aside>
 <main><nav id="tabs"><button id="all">Все песни</button><button id="services">На служение</button></nav>
-<div id="view" aria-busy="true">Открываем каталог…</div></main><div id="overlay" hidden><section role="dialog" aria-modal="true" id="dialog"></section></div>
-<div id="toast" role="status" hidden></div><script src="vendor/sql-wasm.js"></script><script src="catalog.js"></script><script src="chords.js"></script><script src="app.js"></script><script src="web.js"></script></body></html>
+<div id="view" aria-busy="true">Открываем каталог…</div></main><footer class="version">HolyPad 1.10.03</footer><div id="overlay" hidden><section role="dialog" aria-modal="true" id="dialog"></section></div>
+<div id="toast" role="status" hidden></div><script src="vendor/sql-wasm.js"></script><script src="catalog.js"></script><script src="chords.js"></script><script src="music.js"></script><script src="app.js"></script><script src="web.js"></script></body></html>

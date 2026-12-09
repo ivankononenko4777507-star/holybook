@@ -20,7 +20,7 @@ async function pasteSong(){
 async function exportBackup(){
     try{
         const content=await Catalog.exportFile();
-        const file=new File([content],'HolyBook.db',{type:'application/octet-stream'});
+        const file=new File([content],'HolyPad.db',{type:'application/octet-stream'});
         const url=URL.createObjectURL(file);
         const download=el('a','Сохранить файл','download');
         download.download=file.name;download.href=url;
@@ -28,12 +28,12 @@ async function exportBackup(){
         const buttons=[download];
         if(navigator.canShare?.({files:[file]})){
             buttons.unshift(button('Поделиться…',async()=>{
-                try{await navigator.share({files:[file],title:'HolyBook.db'});}
+                try{await navigator.share({files:[file],title:'HolyPad.db'});}
                 catch(e){if(e.name!=='AbortError')toast('Выберите «Сохранить файл»');}
             },'primary'));
         }
         buttons.push(button('Закрыть',closeModal));
-        modal('Резервная копия',el('p','В файле HolyBook.db сохраняются песни, тональности, избранное и списки. На iPhone можно выбрать «Сохранить в Файлы» и папку iCloud Drive.'),row(...buttons));
+        modal('Резервная копия',el('p','В файле HolyPad.db сохраняются песни, тональности, избранное и списки. На iPhone можно выбрать «Сохранить в Файлы» и папку iCloud Drive.'),row(...buttons));
         const cleanup=new MutationObserver(()=>{
             if(!download.isConnected){URL.revokeObjectURL(url);cleanup.disconnect();}
         });
@@ -61,11 +61,44 @@ function chooseBackup(){
 }
 let offlineReady=false;
 function installHelp(){
-    modal('HolyBook на iPhone',el('p','В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить». Затем откройте HolyBook с иконки.'),
+    modal('HolyPad на iPhone',el('p','В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить». Затем откройте HolyPad с иконки.'),
         el('p',offlineReady?'Приложение готово к работе без интернета.':'Для первой загрузки и подготовки офлайн-режима нужен интернет.'),
         el('p','Для переноса песен между браузером и установленной версией используйте резервную копию.'),button('Готово',closeModal));
 }
 if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offlineReady=true;}).catch(()=>toast('Не удалось подготовить офлайн-режим. Откройте HolyBook ещё раз с интернетом.'));
+    const workers=navigator.serviceWorker;
+    const banner=by('app-update');
+    let waiting=null, declined=null, applying=false;
+    function offer(worker){
+        if(!worker||!workers.controller||worker===declined)return;
+        waiting=worker;banner.hidden=false;
+    }
+    by('update-later').onclick=()=>{declined=waiting;banner.hidden=true;};
+    by('update-apply').onclick=()=>{
+        if(saving){toast('Дождитесь сохранения песни');return;}
+        persistDraft();
+        if(!waiting||waiting.state==='redundant'||waiting.state==='activated'){location.reload();return;}
+        applying=true;
+        by('update-apply').disabled=true;
+        waiting.postMessage({type:'apply-update'});
+    };
+    workers.addEventListener('controllerchange',()=>{
+        if(applying){applying=false;location.reload();}
+        else if(waiting){banner.hidden=true;waiting=null;}
+    });
+    workers.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+        offer(reg.waiting);
+        function watch(worker){
+            if(!worker)return;
+            const installed=()=>{if(worker.state==='installed')offer(worker);};
+            worker.addEventListener('statechange',installed);installed();
+        }
+        watch(reg.installing);
+        reg.addEventListener('updatefound',()=>watch(reg.installing));
+        const check=()=>{if(navigator.onLine)reg.update().catch(()=>{});};
+        window.addEventListener('online',check);
+        document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
+        check();
+        return workers.ready;
+    }).then(()=>{offlineReady=true;}).catch(()=>toast('Не удалось подготовить офлайн-режим. Откройте HolyPad ещё раз с интернетом.'));
 }
-

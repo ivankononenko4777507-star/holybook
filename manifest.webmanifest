@@ -1,8 +1,8 @@
 {
   "id": "./",
   "lang": "ru",
-  "name": "HolyBook — каталог песен",
-  "short_name": "HolyBook",
+  "name": "HolyPad — каталог песен",
+  "short_name": "HolyPad",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
