@@ -15,9 +15,13 @@ header{flex-shrink:0}.app-mark{border-radius:8px;flex:none}
 .music-field span{font-size:12px;color:#49656a}
 .song-tools select,.song-tools input,.song-tools button{font-size:16px;min-height:40px;padding:4px 7px}
 .song-tools select{width:5.3em}.song-tools label:nth-child(2) select{width:7em}
-.song-tools input{width:3.5em}.song-tools button{font-size:14px}.song-tools .mini{min-width:38px}
+.song-tools input{width:3.5em}.song-tools button{font-size:14px}
 #view:has(.song-tools) h1{margin:4px 0 2px}#view:has(.song-tools) .muted{margin:2px 0}
 .song-tools+.sheet{margin-top:6px}
 
 
 #app-update{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:6px 12px;background:#e3f3ed;color:#163f38}#app-update span{font-weight:600}
+.font-stepper{display:inline-grid;grid-template-columns:repeat(2,1fr);position:relative;width:5.5rem;border-radius:22px;background:#e4f3f4}
+.font-stepper button{min-width:0;padding:4px 7px;text-align:left;border-radius:22px 0 0 22px}
+.font-stepper button+button{text-align:right;border-radius:0 22px 22px 0;border-left:1px solid #bfdcdf}
+.font-stepper span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;background:#e4f3f4;color:#076779;font-size:.78rem}

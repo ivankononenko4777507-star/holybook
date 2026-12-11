@@ -33,7 +33,7 @@ async function exportBackup(){
             },'primary'));
         }
         buttons.push(button('Закрыть',closeModal));
-        modal('Резервная копия',el('p','В файле HolyPad.db сохраняются песни, тональности, избранное и списки. На iPhone можно выбрать «Сохранить в Файлы» и папку iCloud Drive.'),row(...buttons));
+        modal('Резервная копия',el('p','В файле HolyPad.db сохраняются песни, тональности и списки. На iPhone можно выбрать «Сохранить в Файлы» и папку iCloud Drive.'),row(...buttons));
         const cleanup=new MutationObserver(()=>{
             if(!download.isConnected){URL.revokeObjectURL(url);cleanup.disconnect();}
         });
@@ -51,7 +51,7 @@ function chooseBackup(){
                 row(button('Отмена',closeModal),button('Восстановить',async()=>{
                     if(saving)return;
                     saving=true;
-                    try{data=await Catalog.restore(copy);draft=null;localStorage.removeItem('draft');list=0;selected=0;favorite=false;closeModal();setTab('songs');updates?.postMessage('changed');toast('Каталог восстановлен');}
+                    try{data=await Catalog.restore(copy);draft=null;localStorage.removeItem('draft');list=0;selected=0;closeModal();setTab('songs');updates?.postMessage('changed');toast('Каталог восстановлен');}
                     catch(e){toast('Не удалось восстановить копию: '+e.message);}
                     finally{saving=false;}
                 },'primary')));

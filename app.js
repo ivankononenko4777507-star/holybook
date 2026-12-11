@@ -1,7 +1,7 @@
 'use strict';
 const by=id=>document.getElementById(id);
 const view=by('view'), tabs=by('tabs'), over=by('overlay'), dialog=by('dialog');
-let data={songs:[],lists:[],members:[]}, screen='library', tab='songs', list=0, selected=0, picking=false, favorite=false, query='', draft=null;
+let data={songs:[],lists:[],members:[]}, screen='library', tab='songs', list=0, selected=0, picking=false, query='', draft=null;
 let zoom=Number(localStorage.getItem('zoom'))||16, timer;
 function el(tag,text='',cls=''){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
 function button(text,fn,cls=''){const b=el('button',text,cls);b.type='button';b.onclick=fn;return b;}
@@ -57,11 +57,11 @@ function filtered(){
     const byId=new Map(data.songs.map(s=>[s.id,s]));
     const all=tab==='sets'&&!picking?memberIds().map(i=>byId.get(i)).filter(Boolean):
         data.songs.slice().sort((a,b)=>a.title.localeCompare(b.title,'ru')||a.id-b.id);
-    return all.filter(s=>(tab!=='songs'||!favorite||s.favorite)&&words.every(w=>(s.title+' '+s.author+' '+s.body).toLocaleLowerCase().includes(w)));
+    return all.filter(s=>words.every(w=>(s.title+' '+s.author+' '+s.body).toLocaleLowerCase().includes(w)));
 }
 function listRows(box){
     clear(box);const songs=filtered(),ids=memberIds();
-    if(!songs.length){box.append(el('p',query?'Ничего не найдено':picking?'Каталог пока пуст':tab==='sets'?'В этом списке пока нет песен':favorite?'Пока нет избранных песен':'Добавьте первую песню или перенесите базу с компьютера.','empty'));return;}
+    if(!songs.length){box.append(el('p',query?'Ничего не найдено':picking?'Каталог пока пуст':tab==='sets'?'В этом списке пока нет песен':'Добавьте первую песню или перенесите базу с компьютера.','empty'));return;}
     const ul=el('ol','','list');box.append(ul);
     songs.forEach((s,i)=>{
         const item=el('li'), main=button('',()=>picking?write(ids.includes(s.id)?'remove':'add',{id:s.id,list}):openSong(s.id),'song');
@@ -89,7 +89,7 @@ function library(){
         view.append(bar);
         if(!currentList()){view.append(el('p','Создайте список, чтобы выбрать песни на служение.','empty'));return;}
         view.append(row(button(picking?'Готово':'Выбрать песни из каталога',()=>{picking=!picking;query='';render();},'primary')));
-    }else view.append(row(button('+ Добавить песню',()=>beginEditor(null),'primary'),button(favorite?'★ Избранное':'☆ Избранное',()=>{favorite=!favorite;render();})));
+    }else view.append(row(button('+ Добавить песню',()=>beginEditor(null),'primary')));
     const search=el('input');search.type='search';search.placeholder='Поиск по названию, автору, тексту';search.setAttribute('aria-label','Поиск песен');search.value=query;
     const box=el('div');view.append(search,box);search.oninput=()=>{query=search.value;listRows(box);};listRows(box);
 }
@@ -104,8 +104,19 @@ function detail(){
     for(const [kind,line] of Chords.sheet(s.body,s.song_key,mode.shapes,mode.numbers,mode.visible))
         sheet.append(el('div',line||'\u00a0',kind));
     sheet.style.fontSize=zoom+'px';
-    const fontBy=n=>{zoom=Math.max(11,Math.min(32,zoom+n));localStorage.setItem('zoom',zoom);render();};
-    view.append(sheet,row(button('А−',()=>fontBy(-1)),button('А+',()=>fontBy(1)),button('Редактировать',()=>beginEditor(s))));
+    const fontBy=delta=>{
+        zoom=Math.max(11,Math.min(32,zoom+delta));
+        localStorage.setItem('zoom',zoom);
+        sheet.style.fontSize=zoom+'px';
+    };
+    const stepper=el('div','','font-stepper');
+    stepper.setAttribute('role','group');stepper.setAttribute('aria-label','Размер шрифта');
+    for(const [symbol,delta,label] of [['−',-1,'Уменьшить шрифт'],['+',1,'Увеличить шрифт']]){
+        const half=button(symbol,()=>fontBy(delta));half.setAttribute('aria-label',label);
+        stepper.append(half);
+    }
+    const caption=el('span','шрифт');caption.setAttribute('aria-hidden','true');stepper.append(caption);
+    view.append(sheet,row(stepper,button('Редактировать',()=>beginEditor(s))));
 }
 function persistDraft(){if(draft){try{localStorage.setItem('draft',JSON.stringify(draft));}catch(e){/* The saved catalog remains available if draft storage is full. */}}}
 function beginEditor(s){

@@ -121,7 +121,6 @@ const Catalog = (() => {
                     break;
                 }
                 case 'key': db.run('INSERT OR REPLACE INTO song_keys VALUES(?,?)',[id,key(p.key)]); break;
-                case 'favorite': db.run('UPDATE songs SET favorite=1-favorite WHERE id=?',[id]); break;
                 case 'removeSong': db.run('DELETE FROM songs WHERE id=?',[id]); break;
                 case 'newList':
                     db.run('INSERT INTO setlists(name) VALUES(?)',[nonempty(p.name,'Введите название списка')]);
