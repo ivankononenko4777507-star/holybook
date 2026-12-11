@@ -1,8 +1,8 @@
 'use strict';
 
 const prefix='holybook:'+new URL(self.registration.scope).pathname+':';
-const cacheName=prefix+'1.10.03';
-const files=['./','./index.html','./manifest.webmanifest','./catalog.js','./app.js','./chords.js','./music.js','./style.css','./web.js','./ivan-signature.png','./icon-180.png','./icon-192.png','./icon-512.png','./vendor/sql-wasm.js','./vendor/sql-wasm.wasm'];
+const cacheName=prefix+'1.10.04';
+const files=['./','./index.html','./manifest.webmanifest','./catalog.js','./starter.sqlite3','./app.js','./chords.js','./music.js','./style.css','./web.js','./ivan-signature.png','./icon-180.png','./icon-192.png','./icon-512.png','./vendor/sql-wasm.js','./vendor/sql-wasm.wasm'];
 const shell=new URL('./index.html',self.registration.scope).href;
 self.addEventListener('install',event=>{
     event.waitUntil((async()=>{
@@ -11,6 +11,7 @@ self.addEventListener('install',event=>{
     })());
 });
 self.addEventListener('message',event=>{
+    if(event.data?.type==='get-version')event.source?.postMessage({type:'release-version',version:cacheName.slice(prefix.length)});
     if(event.data?.type==='apply-update')event.waitUntil(self.skipWaiting());
 });
 self.addEventListener('activate',event=>{

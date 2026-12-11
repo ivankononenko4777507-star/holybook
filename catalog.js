@@ -17,12 +17,41 @@ const Catalog = (() => {
         engine = await initSqlJs({locateFile: file => new URL('vendor/' + file, document.baseURI).href});
         store = await new Promise((resolve, reject) => {
             const req = indexedDB.open(databaseName, 1);
-            req.onupgradeneeded = () => req.result.createObjectStore('library');
+            req.onupgradeneeded = () => req.result.createObjectStore('library').put(true,'install-starter');
             req.onsuccess = () => resolve(req.result);
             req.onerror = () => reject(req.error);
         });
         store.onversionchange = () => store.close();
+        await installStarter();
     })();
+
+    async function installStarter() {
+        const marker = await new Promise((resolve,reject) => {
+            const request=store.transaction('library').objectStore('library').get('install-starter');
+            request.onsuccess=()=>resolve(request.result);
+            request.onerror=()=>reject(request.error);
+        });
+        if(!marker)return;
+        const response=await fetch(new URL('starter.sqlite3',document.baseURI));
+        if(!response.ok)throw Error('Не удалось загрузить стартовый каталог');
+        const bytes=new Uint8Array(await response.arrayBuffer());
+        const check=new engine.Database(bytes);
+        try {catalog(check);} finally {check.close();}
+        await new Promise((resolve,reject)=>{
+            const tx=store.transaction('library','readwrite'), table=tx.objectStore('library');
+            const pending=table.get('install-starter');
+            pending.onsuccess=()=>{
+                if(!pending.result)return;
+                const saved=table.getKey('sqlite');
+                saved.onsuccess=()=>{
+                    if(saved.result===undefined)table.put(bytes,'sqlite');
+                    table.delete('install-starter');
+                };
+            };
+            tx.oncomplete=resolve;
+            tx.onabort=()=>reject(tx.error);
+        });
+    }
 
     function fresh() {
         const db = new engine.Database();

@@ -176,7 +176,6 @@ function goBack(){
     return false;
 }
 function render(){
-    PerformanceControls.switchSong(screen==='detail'?selected:null);
     clear(view);tabs.hidden=screen!=='library';by('back').hidden=screen==='library'&&!picking;
     by('all').className=tab==='songs'?'active':'';by('services').className=tab==='sets'?'active':'';
     if(screen==='library')library();else if(screen==='detail')detail();else editor();

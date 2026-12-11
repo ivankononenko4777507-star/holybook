@@ -71,8 +71,19 @@ if('serviceWorker' in navigator){
     let waiting=null, declined=null, applying=false;
     function offer(worker){
         if(!worker||!workers.controller||worker===declined)return;
-        waiting=worker;banner.hidden=false;
+        waiting=worker;
+        worker.postMessage({type:'get-version'});
     }
+    workers.addEventListener('message',event=>{
+        const version=event.data?.version;
+        if(event.data?.type!=='release-version'||event.source!==waiting||waiting===declined||!/^\d+\.\d+\.\d+$/.test(version))return;
+        const current=document.querySelector('footer.version').textContent.split(' ').pop().split('.').map(Number);
+        const next=version.split('.').map(Number);
+        const change=next.map((value,i)=>value-current[i]).find(value=>value!==0);
+        if(!(change>0))return;
+        banner.querySelector('span').textContent='Доступно обновление HolyPad '+version;
+        banner.hidden=false;
+    });
     by('update-later').onclick=()=>{declined=waiting;banner.hidden=true;};
     by('update-apply').onclick=()=>{
         if(saving){toast('Дождитесь сохранения песни');return;}
@@ -84,10 +95,10 @@ if('serviceWorker' in navigator){
     };
     workers.addEventListener('controllerchange',()=>{
         if(applying){applying=false;location.reload();}
-        else if(waiting){banner.hidden=true;waiting=null;}
+        else if(workers.controller)offer(workers.controller);
     });
     workers.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
-        offer(reg.waiting);
+        offer(reg.waiting||workers.controller);
         function watch(worker){
             if(!worker)return;
             const installed=()=>{if(worker.state==='installed')offer(worker);};
@@ -98,6 +109,7 @@ if('serviceWorker' in navigator){
         const check=()=>{if(navigator.onLine)reg.update().catch(()=>{});};
         window.addEventListener('online',check);
         document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
+        window.setInterval(()=>{if(!document.hidden)check();},30*60*1000);
         check();
         return workers.ready;
     }).then(()=>{offlineReady=true;}).catch(()=>toast('Не удалось подготовить офлайн-режим. Откройте HolyPad ещё раз с интернетом.'));
