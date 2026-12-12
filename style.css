@@ -21,7 +21,17 @@ header{flex-shrink:0}.app-mark{border-radius:8px;flex:none}
 
 
 #app-update{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:6px 12px;background:#e3f3ed;color:#163f38}#app-update span{font-weight:600}
-.font-stepper{display:inline-grid;grid-template-columns:repeat(2,1fr);position:relative;width:5.5rem;border-radius:22px;background:#e4f3f4}
-.font-stepper button{min-width:0;padding:4px 7px;text-align:left;border-radius:22px 0 0 22px}
-.font-stepper button+button{text-align:right;border-radius:0 22px 22px 0;border-left:1px solid #bfdcdf}
-.font-stepper span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;background:#e4f3f4;color:#076779;font-size:.78rem}
+.font-stepper{display:inline-grid;grid-template-columns:repeat(2,1fr);position:relative;width:4.7rem;border-radius:999px;background:#e4f3f4;overflow:hidden}
+.font-stepper button{min-width:0;padding:4px 9px;text-align:left;border-radius:22px 0 0 22px}
+.font-stepper button+button{text-align:right;border-radius:0 22px 22px 0;border-left:0}
+.font-stepper span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;color:#076779;font-size:.92rem;font-weight:600}
+#print-sheet{display:none}
+@page{margin:0}
+@media print{
+    html,body{display:block!important;background:white!important;color:black;min-height:0;margin:0;padding:0}
+    body>*{display:none!important}
+    #print-sheet{display:block!important;padding:14mm;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;
+        font:11pt/1.35 "Courier New",monospace;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+    #print-sheet div{break-inside:avoid;color:black}
+    #print-sheet .chord,#print-sheet .section{break-after:avoid}
+}

@@ -93,6 +93,7 @@ function library(){
     const search=el('input');search.type='search';search.placeholder='Поиск по названию, автору, тексту';search.setAttribute('aria-label','Поиск песен');search.value=query;
     const box=el('div');view.append(search,box);search.oninput=()=>{query=search.value;listRows(box);};listRows(box);
 }
+let currentPrint;
 function detail(){
     const s=song();if(!s){screen='library';return render();}
     view.append(el('h1',s.title));
@@ -101,8 +102,20 @@ function detail(){
     const mode=PerformanceControls.controls(s,keys,k=>write('key',{id:s.id,key:k}));
     meta.textContent=[s.author,'Оригинал '+s.song_key,'Звучит '+s.current_key,mode.fret?'Играть '+mode.shapes:''].filter(Boolean).join(' · ');
     const sheet=el('div','','sheet');
-    for(const [kind,line] of Chords.sheet(s.body,s.song_key,mode.shapes,mode.numbers,mode.visible))
+    const rowsFor=show=>Chords.sheet(s.body,s.song_key,mode.shapes,mode.numbers,show);
+    for(const [kind,line] of rowsFor(mode.visible))
         sheet.append(el('div',line||'\u00a0',kind));
+    currentPrint=()=>{
+        const print=show=>{
+            closeModal();
+            const rows=rowsFor(show);
+            if(!rows.some(([,text])=>text.trim()))return toast('Нет текста для печати');
+            printRows(rows);
+        };
+        modal('Печать',row(button('С аккордами',()=>print(true),mode.visible?'primary':''),
+                            button('Без аккордов',()=>print(false),mode.visible?'':'primary')),
+                       button('Отмена',closeModal));
+    };
     sheet.style.fontSize=zoom+'px';
     const fontBy=delta=>{
         zoom=Math.max(11,Math.min(32,zoom+delta));
@@ -115,7 +128,7 @@ function detail(){
         const half=button(symbol,()=>fontBy(delta));half.setAttribute('aria-label',label);
         stepper.append(half);
     }
-    const caption=el('span','шрифт');caption.setAttribute('aria-hidden','true');stepper.append(caption);
+    const caption=el('span','аА');caption.setAttribute('aria-hidden','true');stepper.append(caption);
     view.append(sheet,row(stepper,button('Редактировать',()=>beginEditor(s))));
 }
 function persistDraft(){if(draft){try{localStorage.setItem('draft',JSON.stringify(draft));}catch(e){/* The saved catalog remains available if draft storage is full. */}}}
@@ -168,9 +181,22 @@ function receivedSong(p){
     else if(draft.body.trim()||draft.title.trim())confirmAction('Заменить данные в редакторе?',put,'Заменить');
     else put();
 }
+function printRows(rows){
+    let paper=by('print-sheet');
+    if(!paper){
+        paper=el('div');
+        paper.id='print-sheet';
+        document.body.append(paper);
+    }
+    clear(paper);
+    for(const [kind,line] of rows)paper.append(el('div',line||'\u00a0',kind));
+    try{window.print();}
+    catch{paper.remove();toast('Откройте песню в Safari для печати.');}
+}
+window.addEventListener('afterprint',()=>by('print-sheet')?.remove());
 function menu(){
     const entries=[];
-    if(screen==='detail')entries.push(entry('Удалить песню',()=>confirmAction('Удалить песню из каталога?',()=>write('removeSong',{id:selected},()=>{screen='library';}))));
+    if(screen==='detail')entries.push(entry('Печать',currentPrint),entry('Удалить песню',()=>confirmAction('Удалить песню из каталога?',()=>write('removeSong',{id:selected},()=>{screen='library';}))));
     if(screen==='library'&&tab==='sets'&&currentList()){
         entries.push(entry('Переименовать список',()=>editName('Название списка',currentList().name,name=>write('rename',{list,name}))),
             entry('Удалить список',()=>confirmAction('Удалить список на служение? Песни останутся в каталоге.',()=>write('removeList',{list},()=>{list=0;picking=false;}))));
