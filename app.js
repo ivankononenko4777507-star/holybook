@@ -10,8 +10,8 @@ function toast(msg){by('toast').textContent=msg;by('toast').hidden=false;clearTi
 function clear(n){while(n.firstChild)n.removeChild(n.firstChild);}
 function closeModal(){over.hidden=true;clear(dialog);}
 function modal(title,...items){clear(dialog);dialog.append(el('h2',title),...items);over.hidden=false;}
-function confirmAction(title,fn,yes='Удалить'){modal(title,row(button('Отмена',closeModal),button(yes,()=>{closeModal();fn();},'primary')));}
-function editName(title,value,fn){const field=el('input');field.value=value;modal(title,field,row(button('Отмена',closeModal),button('Сохранить',()=>{if(!field.value.trim())return field.focus();closeModal();fn(field.value.trim());},'primary')));field.focus();}
+function confirmAction(title,fn,yes=t('Удалить')){modal(title,row(button(t('Отмена'),closeModal),button(yes,()=>{closeModal();fn();},'primary')));}
+function editName(title,value,fn){const field=el('input');field.value=value;modal(title,field,row(button(t('Отмена'),closeModal),button(t('Сохранить'),()=>{if(!field.value.trim())return field.focus();closeModal();fn(field.value.trim());},'primary')));field.focus();}
 function entry(t,fn){return button(t,()=>{closeModal();fn();},'entry');}
 let saving=false;
 const updates = typeof BroadcastChannel === 'function' ? new BroadcastChannel('holybook:' + new URL('./',document.baseURI).pathname) : null;
@@ -40,7 +40,7 @@ async function refreshCatalog(){
     }catch(e){
         if(view.getAttribute('aria-busy')==='true'){
             clear(view);
-            view.append(el('p','Не удалось открыть хранилище песен. Проверьте доступное место и разрешения Safari.'),button('Повторить',()=>location.reload()));
+            view.append(el('p',t('Не удалось открыть хранилище песен. Проверьте доступное место и разрешения Safari.')),button(t('Повторить'),()=>location.reload()));
         }
         toast(e.message);
     }finally{view.removeAttribute('aria-busy');}
@@ -61,7 +61,7 @@ function filtered(){
 }
 function listRows(box){
     clear(box);const songs=filtered(),ids=memberIds();
-    if(!songs.length){box.append(el('p',query?'Ничего не найдено':picking?'Каталог пока пуст':tab==='sets'?'В этом списке пока нет песен':'Добавьте первую песню или перенесите базу с компьютера.','empty'));return;}
+    if(!songs.length){box.append(el('p',query?t('Ничего не найдено'):picking?t('Каталог пока пуст'):tab==='sets'?t('В этом списке пока нет песен'):t('Добавьте первую песню или перенесите базу с компьютера.'),'empty'));return;}
     const ul=el('ol','','list');box.append(ul);
     songs.forEach((s,i)=>{
         const item=el('li'), main=button('',()=>picking?write(ids.includes(s.id)?'remove':'add',{id:s.id,list}):openSong(s.id),'song');
@@ -72,7 +72,7 @@ function listRows(box){
             const idx=ids.indexOf(s.id);
             for(const [label,step] of [['↑',-1],['↓',1]]){
                 const other=ids[idx+step],move=button(label,()=>write('move',{id:s.id,list,other}),'mini');
-                move.setAttribute('aria-label',step<0?'Выше':'Ниже');move.disabled=!other||!!query;item.append(move);
+                move.setAttribute('aria-label',step<0?t('Выше'):t('Ниже'));move.disabled=!other||!!query;item.append(move);
             }
         }
         ul.append(item);
@@ -83,14 +83,14 @@ function library(){
         if(!currentList()&&data.lists.length)list=data.lists[0].id;
         const bar=row();if(data.lists.length){
             const sel=selectBox(data.lists.map(l=>[l.id,l.name]),list,v=>{list=+v;query='';picking=false;render();});
-            sel.setAttribute('aria-label','Список на служение');bar.append(sel);
+            sel.setAttribute('aria-label',t('Список на служение'));bar.append(sel);
         }
-        bar.append(button('+ Список',()=>editName('Название списка','',name=>write('newList',{name},id=>{list=id;query='';picking=true;}))));
+        bar.append(button(t('+ Список'),()=>editName(t('Название списка'),'',name=>write('newList',{name},id=>{list=id;query='';picking=true;}))));
         view.append(bar);
-        if(!currentList()){view.append(el('p','Создайте список, чтобы выбрать песни на служение.','empty'));return;}
-        view.append(row(button(picking?'Готово':'Выбрать песни из каталога',()=>{picking=!picking;query='';render();},'primary')));
-    }else view.append(row(button('+ Добавить песню',()=>beginEditor(null),'primary')));
-    const search=el('input');search.type='search';search.placeholder='Поиск по названию, автору, тексту';search.setAttribute('aria-label','Поиск песен');search.value=query;
+        if(!currentList()){view.append(el('p',t('Создайте список, чтобы выбрать песни на служение.'),'empty'));return;}
+        view.append(row(button(picking?t('Готово'):t('Выбрать песни из каталога'),()=>{picking=!picking;query='';render();},'primary')));
+    }else view.append(row(button(t('+ Добавить песню'),()=>beginEditor(null),'primary')));
+    const search=el('input');search.type='search';search.placeholder=t('Поиск по названию, автору, тексту');search.setAttribute('aria-label',t('Поиск песен'));search.value=query;
     const box=el('div');view.append(search,box);search.oninput=()=>{query=search.value;listRows(box);};listRows(box);
 }
 let currentPrint;
@@ -100,7 +100,7 @@ function detail(){
     const meta=el('p','','muted');view.append(meta);
     const keys=choices(s.song_key).slice();if(!keys.includes(s.current_key))keys.push(s.current_key);
     const mode=PerformanceControls.controls(s,keys,k=>write('key',{id:s.id,key:k}));
-    meta.textContent=[s.author,'Оригинал '+s.song_key,'Звучит '+s.current_key,mode.fret?'Играть '+mode.shapes:''].filter(Boolean).join(' · ');
+    meta.textContent=[s.author,t('Оригинал ')+s.song_key,t('Выбрана ')+s.current_key,mode.fret?t('Играть ')+mode.shapes:''].filter(Boolean).join(' · ');
     const sheet=el('div','','sheet');
     const rowsFor=show=>Chords.sheet(s.body,s.song_key,mode.shapes,mode.numbers,show);
     for(const [kind,line] of rowsFor(mode.visible))
@@ -109,12 +109,12 @@ function detail(){
         const print=show=>{
             closeModal();
             const rows=rowsFor(show);
-            if(!rows.some(([,text])=>text.trim()))return toast('Нет текста для печати');
+            if(!rows.some(([,text])=>text.trim()))return toast(t('Нет текста для печати'));
             printRows(rows);
         };
-        modal('Печать',row(button('С аккордами',()=>print(true),mode.visible?'primary':''),
-                            button('Без аккордов',()=>print(false),mode.visible?'':'primary')),
-                       button('Отмена',closeModal));
+        modal(t('Печать'),row(button(t('С аккордами'),()=>print(true),mode.visible?'primary':''),
+                            button(t('Без аккордов'),()=>print(false),mode.visible?'':'primary')),
+                       button(t('Отмена'),closeModal));
     };
     sheet.style.fontSize=zoom+'px';
     const fontBy=delta=>{
@@ -123,32 +123,33 @@ function detail(){
         sheet.style.fontSize=zoom+'px';
     };
     const stepper=el('div','','font-stepper');
-    stepper.setAttribute('role','group');stepper.setAttribute('aria-label','Размер шрифта');
-    for(const [symbol,delta,label] of [['−',-1,'Уменьшить шрифт'],['+',1,'Увеличить шрифт']]){
+    stepper.setAttribute('role','group');stepper.setAttribute('aria-label',t('Размер шрифта'));
+    for(const [symbol,delta,label] of [['−',-1,t('Уменьшить шрифт')],['+',1,t('Увеличить шрифт')]]){
         const half=button(symbol,()=>fontBy(delta));half.setAttribute('aria-label',label);
         stepper.append(half);
     }
-    const caption=el('span','аА');caption.setAttribute('aria-hidden','true');stepper.append(caption);
-    view.append(sheet,row(stepper,button('Редактировать',()=>beginEditor(s))));
+    const caption=el('span',t('аА'));caption.setAttribute('aria-hidden','true');stepper.append(caption);
+    mode.panel.append(stepper);
+    view.append(sheet,row(mode.toggle,button(t('Редактировать'),()=>beginEditor(s))));
 }
 function persistDraft(){if(draft){try{localStorage.setItem('draft',JSON.stringify(draft));}catch(e){/* The saved catalog remains available if draft storage is full. */}}}
 function beginEditor(s){
     let old;try{old=JSON.parse(localStorage.getItem('draft'));}catch(e){}
     const start=resume=>{draft=resume?old:{id:s?s.id:0,title:s?s.title:'',author:s?s.author:'',key:s?s.song_key:'G',body:s?s.body:''};
         screen='edit';render();window.scrollTo(0,0);};
-    if(old&&old.id===(s?s.id:0))modal('Открыть черновик?',row(button('Начать заново',()=>{closeModal();localStorage.removeItem('draft');start(false);}),button('Открыть',()=>{closeModal();start(true);},'primary')));
+    if(old&&old.id===(s?s.id:0))modal(t('Открыть черновик?'),row(button(t('Начать заново'),()=>{closeModal();localStorage.removeItem('draft');start(false);}),button(t('Открыть'),()=>{closeModal();start(true);},'primary')));
     else start(false);
 }
 function editor(){
-    view.append(el('h1',draft.id?'Редактировать песню':'Добавить песню'));
+    view.append(el('h1',draft.id?t('Редактировать песню'):t('Добавить песню')));
     const getLink=()=>{const v=el('input');v.type='url';v.placeholder='https://holychords.pro/5378';
-        modal('Песня из HolyChords',el('p','Откройте песню, нажмите на значок копирования над аккордами и вернитесь сюда. Затем нажмите «Из буфера».'),v,row(button('Отмена',closeModal),button('Открыть песню',()=>{
+        modal(t('Песня из HolyChords'),el('p',t('Откройте песню, нажмите на значок копирования над аккордами и вернитесь сюда. Затем нажмите «Из буфера».')),v,row(button(t('Отмена'),closeModal),button(t('Открыть песню'),()=>{
             let url;try{url=new URL(v.value.trim());}catch{}
-            if(!url||url.protocol!=='https:'||!['holychords.pro','www.holychords.pro'].includes(url.hostname)||!/^\/\d+\/?$/.test(url.pathname)||url.username||url.password||url.port){toast('Введите ссылку на песню с holychords.pro');return;}
+            if(!url||url.protocol!=='https:'||!['holychords.pro','www.holychords.pro'].includes(url.hostname)||!/^\/\d+\/?$/.test(url.pathname)||url.username||url.password||url.port){toast(t('Введите ссылку на песню с holychords.pro'));return;}
             persistDraft();window.open(url.href,'_blank','noopener,noreferrer');closeModal();
         },'primary')));v.focus();};
-    view.append(row(button('Из HolyChords.pro',getLink),button('Из буфера',pasteSong)));
-    for(const [name,label] of [['title','Название'],['author','Исполнитель'],['key','Оригинальная тональность'],['body','Текст и аккорды']]){
+    view.append(row(button(t('Из HolyChords.pro'),getLink),button(t('Из буфера'),pasteSong)));
+    for(const [name,label] of [['title',t('Название')],['author',t('Исполнитель')],['key',t('Оригинальная тональность')],['body',t('Текст и аккорды')]]){
         const lab=el('label',label);lab.htmlFor='field-'+name;let input;
         if(name==='key'){
             const ks=[...choices('C'),...choices('Cm')];if(!ks.includes(draft.key))ks.push(draft.key);
@@ -159,7 +160,7 @@ function editor(){
         }
         input.id=lab.htmlFor;view.append(lab,input);
     }
-    const foot=el('div','','editorfoot');foot.append(button('Сохранить песню',()=>write('song',draft,id=>{
+    const foot=el('div','','editorfoot');foot.append(button(t('Сохранить песню'),()=>write('song',draft,id=>{
         localStorage.removeItem('draft');draft=null;selected=id;screen='detail';
     }),'primary'));view.append(foot);
 }
@@ -174,11 +175,11 @@ function receivedSong(p){
         }
         text=lines.join('\n').replace(/^\n+|\n+$/g,'');
     }
-    if(!text.trim()){toast('В буфере нет текста песни');return;}
+    if(!text.trim()){toast(t('В буфере нет текста песни'));return;}
     const k=Chords.infer(text);
     const put=()=>{draft.title=title||draft.title;draft.author=author||draft.author;draft.body=text;draft.key=k||draft.key;persistDraft();render();};
-    if(!k)confirmAction('В копии только слова. Вставить их?',put,'Вставить');
-    else if(draft.body.trim()||draft.title.trim())confirmAction('Заменить данные в редакторе?',put,'Заменить');
+    if(!k)confirmAction(t('В копии только слова. Вставить их?'),put,t('Вставить'));
+    else if(draft.body.trim()||draft.title.trim())confirmAction(t('Заменить данные в редакторе?'),put,t('Заменить'));
     else put();
 }
 function printRows(rows){
@@ -191,18 +192,21 @@ function printRows(rows){
     clear(paper);
     for(const [kind,line] of rows)paper.append(el('div',line||'\u00a0',kind));
     try{window.print();}
-    catch{paper.remove();toast('Откройте песню в Safari для печати.');}
+    catch{paper.remove();toast(t('Откройте песню в Safari для печати.'));}
 }
 window.addEventListener('afterprint',()=>by('print-sheet')?.remove());
 function menu(){
     const entries=[];
-    if(screen==='detail')entries.push(entry('Печать',currentPrint),entry('Удалить песню',()=>confirmAction('Удалить песню из каталога?',()=>write('removeSong',{id:selected},()=>{screen='library';}))));
+    if(screen==='detail')entries.push(entry(t('Печать'),currentPrint),entry(t('Удалить песню'),()=>confirmAction(t('Удалить песню из каталога?'),()=>write('removeSong',{id:selected},()=>{screen='library';}))));
     if(screen==='library'&&tab==='sets'&&currentList()){
-        entries.push(entry('Переименовать список',()=>editName('Название списка',currentList().name,name=>write('rename',{list,name}))),
-            entry('Удалить список',()=>confirmAction('Удалить список на служение? Песни останутся в каталоге.',()=>write('removeList',{list},()=>{list=0;picking=false;}))));
+        entries.push(entry(t('Переименовать список'),()=>editName(t('Название списка'),currentList().name,name=>write('rename',{list,name}))),
+            entry(t('Удалить список'),()=>confirmAction(t('Удалить список на служение? Песни останутся в каталоге.'),()=>write('removeList',{list},()=>{list=0;picking=false;}))));
     }
-    entries.push(entry('Сохранить резервную копию',exportBackup),entry('Восстановить из файла .db',chooseBackup),entry('На экран «Домой»',installHelp),entry('Закрыть',()=>{}));
-    modal('Меню',...entries);
+    entries.push(entry(t('Сохранить резервную копию'),exportBackup),entry(t('Восстановить из файла .db'),chooseBackup),entry(t('На экран «Домой»'),installHelp),entry(t('Закрыть'),()=>{}));
+    const languageItem=entry('Language '+language.toUpperCase(),toggleLanguage);
+    languageItem.classList.add('language');
+    entries.splice(entries.length-1,0,languageItem);
+    modal(t('Меню'),...entries);
 }
 function goBack(){
     if(!over.hidden){closeModal();return true;}

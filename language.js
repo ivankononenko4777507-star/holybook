@@ -1,0 +1,191 @@
+'use strict';
+
+// Translate only interface strings. Catalog entries and drafts are user data.
+const english = {
+    "Назад": "Back",
+    "Меню": "Menu",
+    "Все песни": "All songs",
+    "На служение": "Setlists",
+    "Открываем каталог…": "Opening library…",
+    "Доступно обновление HolyPad": "HolyPad update available",
+    "Обновить": "Update",
+    "Позже": "Later",
+    "Удалить": "Delete",
+    "Отмена": "Cancel",
+    "Сохранить": "Save",
+    "Не удалось открыть хранилище песен. Проверьте доступное место и разрешения Safari.": "Could not open your library. Check the available storage and Safari permissions.",
+    "Повторить": "Retry",
+    "Ничего не найдено": "No results",
+    "Каталог пока пуст": "Your library is empty",
+    "В этом списке пока нет песен": "This setlist is empty",
+    "Добавьте первую песню или перенесите базу с компьютера.": "Add your first song or import a library from your computer.",
+    "Выше": "Move up",
+    "Ниже": "Move down",
+    "Список на служение": "Setlist",
+    "+ Список": "+ Setlist",
+    "Название списка": "Setlist name",
+    "Создайте список, чтобы выбрать песни на служение.": "Create a setlist to choose songs for a service.",
+    "Готово": "Done",
+    "Выбрать песни из каталога": "Choose songs from library",
+    "+ Добавить песню": "+ Add song",
+    "Поиск по названию, автору, тексту": "Search by title, artist or lyrics",
+    "Поиск песен": "Search songs",
+    "Оригинал ": "Original ",
+    "Выбрана ": "Selected ",
+    "Играть ": "Play ",
+    "Нет текста для печати": "Nothing to print",
+    "Печать": "Print",
+    "С аккордами": "With chords",
+    "Без аккордов": "Without chords",
+    "Размер шрифта": "Font size",
+    "Уменьшить шрифт": "Decrease font size",
+    "Увеличить шрифт": "Increase font size",
+    "аА": "aA",
+    "Редактировать": "Edit",
+    "Открыть черновик?": "Open your draft?",
+    "Начать заново": "Start over",
+    "Открыть": "Open",
+    "Редактировать песню": "Edit song",
+    "Добавить песню": "Add song",
+    "Песня из HolyChords": "Song from HolyChords",
+    "Откройте песню, нажмите на значок копирования над аккордами и вернитесь сюда. Затем нажмите «Из буфера».": "Open the song, tap the copy icon above the chords and return here. Then tap “Paste”.",
+    "Открыть песню": "Open song",
+    "Введите ссылку на песню с holychords.pro": "Enter a song link from holychords.pro",
+    "Из HolyChords.pro": "From HolyChords.pro",
+    "Из буфера": "Paste",
+    "Название": "Title",
+    "Исполнитель": "Artist",
+    "Оригинальная тональность": "Original key",
+    "Текст и аккорды": "Lyrics and chords",
+    "Сохранить песню": "Save song",
+    "В буфере нет текста песни": "No lyrics on the clipboard",
+    "В копии только слова. Вставить их?": "The copy contains lyrics only. Paste them?",
+    "Вставить": "Paste",
+    "Заменить данные в редакторе?": "Replace the contents of the editor?",
+    "Заменить": "Replace",
+    "Откройте песню в Safari для печати.": "Open the song in Safari to print.",
+    "Удалить песню": "Delete song",
+    "Удалить песню из каталога?": "Delete this song from the library?",
+    "Переименовать список": "Rename setlist",
+    "Удалить список": "Delete setlist",
+    "Удалить список на служение? Песни останутся в каталоге.": "Delete this setlist? The songs will stay in your library.",
+    "Сохранить резервную копию": "Save backup",
+    "Восстановить из файла .db": "Restore from a .db file",
+    "На экран «Домой»": "Add to Home Screen",
+    "Закрыть": "Close",
+    "Буквы A–G": "Letters A–G",
+    "Ступени 1–7": "Numbers 1–7",
+    "Без капо": "No capo",
+    " лад": " fret",
+    "выкл акк": "Hide chords",
+    "вкл акк": "Show chords",
+    "Скрыть аккорды": "Hide chords",
+    "Показать аккорды": "Show chords",
+    "Тональность": "Key",
+    "Каподастер": "Capo",
+    "Темп": "Tempo",
+    "Не удалось загрузить стартовый каталог": "Could not load the starter library",
+    "Не удалось сохранить каталог": "Could not save your library",
+    "Некорректная тональность": "Invalid key",
+    "Введите название песни": "Enter a song title",
+    "Введите текст песни": "Enter the lyrics",
+    "Эта песня уже удалена": "This song has already been deleted",
+    "Введите название списка": "Enter a setlist name",
+    "Неизвестное действие": "Unknown action",
+    "Размер копии превышает 64 МБ": "The backup exceeds 64 MB",
+    "Выберите резервную копию каталога (.db)": "Choose a library backup (.db)",
+    "В файле нет каталога песен HolyPad": "This file does not contain a HolyPad library",
+    "Пустое название в копии": "The backup contains an empty title",
+    "Повреждённый текст": "Damaged lyrics",
+    "Вставьте текст с аккордами": "Paste lyrics with chords",
+    "Вставить из буфера": "Paste from clipboard",
+    "Сохранить файл": "Save file",
+    "Поделиться…": "Share…",
+    "Выберите «Сохранить файл»": "Choose “Save file”",
+    "Резервная копия": "Backup",
+    "В файле HolyPad.db сохраняются песни, тональности и списки. На iPhone можно выбрать «Сохранить в Файлы» и папку iCloud Drive.": "HolyPad.db contains your songs, keys and setlists. On iPhone, choose “Save to Files” and select an iCloud Drive folder.",
+    "Не удалось создать копию: ": "Could not create a backup. ",
+    "Восстановить каталог?": "Restore library?",
+    "Песен в копии: ": "Songs in backup — ",
+    ". Списков на служение: ": ". Setlists — ",
+    ". Текущий каталог будет заменён.": ". This will replace your current library.",
+    "Восстановить": "Restore",
+    "Каталог восстановлен": "Library restored",
+    "Не удалось восстановить копию: ": "Could not restore the backup. ",
+    "Не удалось прочитать копию: ": "Could not read the backup. ",
+    "HolyPad на iPhone": "HolyPad on iPhone",
+    "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить». Затем откройте HolyPad с иконки.": "In Safari, tap Share → Add to Home Screen → Add. Then open HolyPad from its icon.",
+    "Приложение готово к работе без интернета.": "HolyPad is ready to use offline.",
+    "Для первой загрузки и подготовки офлайн-режима нужен интернет.": "Connect to the internet for the first launch to enable offline access.",
+    "Для переноса песен между браузером и установленной версией используйте резервную копию.": "Use a backup to transfer songs between Safari and the installed app.",
+    "Доступно обновление HolyPad ": "HolyPad update available — ",
+    "Дождитесь сохранения песни": "Wait for the song to finish saving",
+    "Не удалось подготовить офлайн-режим. Откройте HolyPad ещё раз с интернетом.": "Could not enable offline access. Reopen HolyPad with an internet connection.",
+    "Ссылка на песню": "Song link",
+    "Загрузить": "Load",
+    "Импорт базы песен (.db)": "Import library (.db)",
+    "Сохранить копию базы": "Save a library backup",
+    "Не удалось выполнить действие. Проверьте данные и свободное место.": "Could not complete the action. Check the data and available storage.",
+    "Вставьте ссылку на песню HolyChords": "Paste a HolyChords song link",
+    "Файловый менеджер недоступен": "File manager unavailable",
+    "Скопируйте текст с аккордами": "Copy the lyrics with chords",
+    "Не удалось прочитать текст": "Could not read the text",
+    "Дождитесь завершения предыдущей печати": "Wait for the previous print job to finish",
+    "Служба печати недоступна": "Print service unavailable",
+    "Не удалось открыть окно печати": "Could not open the print dialog",
+    "Открываем песню. Можно также скопировать её кнопкой с двумя листами.": "Opening song. You can also use the copy icon with two pages.",
+    "Получить песню": "Get song",
+    "Не удалось открыть импорт": "Could not open the import window",
+    "Включите аккорды и нажмите «Получить песню». Если сайт уже скопировал текст, нажмите «Из буфера».": "Show chords and tap “Get song”. If you have already copied the lyrics, tap “Paste”.",
+    "Скопируйте песню кнопкой сайта и нажмите «Из буфера».": "Copy the song on the website, then tap “Paste”.",
+    "Новых песен: ": "New songs — ",
+    "База сохранена": "Library saved",
+    "Не удалось прочитать базу песен. Проверьте файл.": "Could not read the library. Check the file.",
+    "Не удалось сохранить базу.": "Could not save the library.",
+    "Скачать новую версию для Android?": "Download the new Android version?",
+    "Не удалось открыть ссылку на обновление": "Could not open the update link",
+    "Не удалось установить стартовый каталог": "Could not install the starter library",
+    "Проверьте тональность": "Check the key",
+    "Введите название и текст песни": "Enter a title and lyrics",
+    "Песня уже удалена": "This song has already been deleted",
+    "Выберите базу песен (.db)": "Choose a song library (.db)",
+    "Не удалось открыть файл": "Could not open the file",
+    "Файл слишком большой": "File too large"
+};
+const nativeSettings=window.HolyBookApp;
+let language='ru';
+try {
+    const saved=nativeSettings?.getLanguage?.() ?? localStorage.getItem('language');
+    if(saved==='en')language=saved;
+} catch {}
+function t(text){return language==='en' ? (english[text] ?? text) : text;}
+function applyLanguage(){
+    document.documentElement.lang=language;
+    document.getElementById('back').setAttribute('aria-label',t('Назад'));
+    document.getElementById('more').setAttribute('aria-label',t('Меню'));
+    document.getElementById('all').textContent=t('Все песни');
+    document.getElementById('services').textContent=t('На служение');
+    const banner=document.getElementById('app-update');
+    if(banner){
+        const version=banner.dataset.version;
+        banner.querySelector('span').textContent=version?t('Доступно обновление HolyPad ')+version:t('Доступно обновление HolyPad');
+        document.getElementById('update-apply').textContent=t('Обновить');
+        document.getElementById('update-later').textContent=t('Позже');
+    }
+}
+function toggleLanguage(){
+    language=language==='ru'?'en':'ru';
+    try{
+        if(nativeSettings?.setLanguage)nativeSettings.setLanguage(language);
+        else localStorage.setItem('language',language);
+    }catch{toast(language==='ru'?'Не удалось сохранить выбор языка':'Could not save your language preference');}
+    applyLanguage();
+    render();
+    menu();
+    const item=document.querySelector('#dialog .language');
+    item.focus({preventScroll:true});
+    item.scrollIntoView({block:'nearest'});
+}
+applyLanguage();
+if(document.getElementById('view').hasAttribute('aria-busy'))
+    document.getElementById('view').textContent=t('Открываем каталог…');

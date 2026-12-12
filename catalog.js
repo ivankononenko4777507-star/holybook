@@ -33,7 +33,7 @@ const Catalog = (() => {
         });
         if(!marker)return;
         const response=await fetch(new URL('starter.sqlite3',document.baseURI));
-        if(!response.ok)throw Error('Не удалось загрузить стартовый каталог');
+        if(!response.ok)throw Error(t('Не удалось загрузить стартовый каталог'));
         const bytes=new Uint8Array(await response.arrayBuffer());
         const check=new engine.Database(bytes);
         try {catalog(check);} finally {check.close();}
@@ -80,7 +80,7 @@ const Catalog = (() => {
             const table = tx.objectStore('library');
             let value, failure;
             tx.oncomplete = () => resolve(value);
-            tx.onabort = () => reject(failure || tx.error || Error('Не удалось сохранить каталог'));
+            tx.onabort = () => reject(failure || tx.error || Error(t('Не удалось сохранить каталог')));
             const req = table.get('sqlite');
             req.onsuccess = () => {
                 let db;
@@ -99,7 +99,7 @@ const Catalog = (() => {
         return value.trim();
     }
     function key(value) {
-        if (typeof value !== 'string' || !/^[A-GH][#b]?m?$/.test(value)) throw Error('Некорректная тональность');
+        if (typeof value !== 'string' || !/^[A-GH][#b]?m?$/.test(value)) throw Error(t('Некорректная тональность'));
         return value;
     }
     function change(action, p) {
@@ -107,13 +107,13 @@ const Catalog = (() => {
             let id = p.id;
             switch (action) {
                 case 'song': {
-                    const title = nonempty(p.title,'Введите название песни');
-                    nonempty(p.body,'Введите текст песни');
+                    const title = nonempty(p.title,t('Введите название песни'));
+                    nonempty(p.body,t('Введите текст песни'));
                     const values = [title, p.author.trim(), key(p.key), p.body];
                     if (id) {
                         db.run('DELETE FROM song_keys WHERE song_id=? AND EXISTS(SELECT 1 FROM songs WHERE id=? AND song_key<>?)',[id,id,p.key]);
                         db.run('UPDATE songs SET title=?,author=?,song_key=?,body=? WHERE id=?',[...values,id]);
-                        if (!db.getRowsModified()) throw Error('Эта песня уже удалена');
+                        if (!db.getRowsModified()) throw Error(t('Эта песня уже удалена'));
                     } else {
                         db.run('INSERT INTO songs(title,author,song_key,body) VALUES(?,?,?,?)',values);
                         id = rows(db,'SELECT last_insert_rowid() AS id')[0].id;
@@ -123,10 +123,10 @@ const Catalog = (() => {
                 case 'key': db.run('INSERT OR REPLACE INTO song_keys VALUES(?,?)',[id,key(p.key)]); break;
                 case 'removeSong': db.run('DELETE FROM songs WHERE id=?',[id]); break;
                 case 'newList':
-                    db.run('INSERT INTO setlists(name) VALUES(?)',[nonempty(p.name,'Введите название списка')]);
+                    db.run('INSERT INTO setlists(name) VALUES(?)',[nonempty(p.name,t('Введите название списка'))]);
                     id = rows(db,'SELECT last_insert_rowid() AS id')[0].id;
                     break;
-                case 'rename': db.run('UPDATE setlists SET name=? WHERE id=?',[nonempty(p.name,'Введите название списка'),p.list]); break;
+                case 'rename': db.run('UPDATE setlists SET name=? WHERE id=?',[nonempty(p.name,t('Введите название списка')),p.list]); break;
                 case 'removeList': db.run('DELETE FROM setlists WHERE id=?',[p.list]); break;
                 case 'add': db.run('INSERT OR IGNORE INTO setlist_songs SELECT ?,?,COALESCE(MAX(position),0)+1 FROM setlist_songs WHERE setlist_id=?',[p.list,id,p.list]); break;
                 case 'remove': db.run('DELETE FROM setlist_songs WHERE setlist_id=? AND song_id=?',[p.list,id]); break;
@@ -135,7 +135,7 @@ const Catalog = (() => {
                     if (pair.length === 2) db.run('UPDATE setlist_songs SET position=CASE song_id WHEN ? THEN ? ELSE ? END WHERE setlist_id=? AND song_id IN (?,?)',[pair[0].song_id,pair[1].position,pair[0].position,p.list,id,p.other]);
                     break;
                 }
-                default: throw Error('Неизвестное действие');
+                default: throw Error(t('Неизвестное действие'));
             }
             return {id,data:catalog(db)};
         });
@@ -145,19 +145,19 @@ const Catalog = (() => {
     // The imported schema and its triggers are never installed in the active catalog.
     async function inspect(file) {
         await open;
-        if (file.size > 64*1024*1024) throw Error('Размер копии превышает 64 МБ');
+        if (file.size > 64*1024*1024) throw Error(t('Размер копии превышает 64 МБ'));
         const input = new Uint8Array(await file.arrayBuffer());
-        if (String.fromCharCode(...input.slice(0,16)) !== 'SQLite format 3\0') throw Error('Выберите резервную копию каталога (.db)');
+        if (String.fromCharCode(...input.slice(0,16)) !== 'SQLite format 3\0') throw Error(t('Выберите резервную копию каталога (.db)'));
         const source = new engine.Database(input);
         try {
             source.run('PRAGMA trusted_schema=OFF; PRAGMA query_only=ON');
             const tables = new Set(rows(source,'PRAGMA table_list').filter(t=>t.type==='table' && t.schema==='main').map(t=>t.name));
-            if (!tables.has('songs')) throw Error('В файле нет каталога песен HolyPad');
+            if (!tables.has('songs')) throw Error(t('В файле нет каталога песен HolyPad'));
             const songs = rows(source,'SELECT id,title,author,song_key,body,favorite FROM songs');
             const keys = tables.has('song_keys') ? rows(source,'SELECT song_id,selected_key FROM song_keys') : [];
             const lists = tables.has('setlists') ? rows(source,'SELECT id,name FROM setlists') : [];
             const members = tables.has('setlist_songs') ? rows(source,'SELECT setlist_id,song_id,position FROM setlist_songs ORDER BY setlist_id,position,song_id') : [];
-            for (const s of songs) { nonempty(s.title,'Пустое название в копии'); key(s.song_key); if(typeof s.body!=='string') throw Error('Повреждённый текст'); }
+            for (const s of songs) { nonempty(s.title,t('Пустое название в копии')); key(s.song_key); if(typeof s.body!=='string') throw Error(t('Повреждённый текст')); }
             keys.forEach(k=>key(k.selected_key));
             return {songs,keys,lists,members};
         } finally { source.close(); }

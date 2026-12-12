@@ -7,9 +7,9 @@ async function pasteSong(){
         receivedSong({text});
     } catch {
         const field=el('textarea');
-        field.placeholder='Вставьте текст с аккордами';
+        field.placeholder=t('Вставьте текст с аккордами');
         field.setAttribute('aria-label',field.placeholder);
-        modal('Вставить из буфера',field,row(button('Отмена',closeModal),button('Вставить',()=>{
+        modal(t('Вставить из буфера'),field,row(button(t('Отмена'),closeModal),button(t('Вставить'),()=>{
             if(!field.value.trim())return field.focus();
             closeModal();receivedSong({text:field.value});
         },'primary')));
@@ -22,23 +22,23 @@ async function exportBackup(){
         const content=await Catalog.exportFile();
         const file=new File([content],'HolyPad.db',{type:'application/octet-stream'});
         const url=URL.createObjectURL(file);
-        const download=el('a','Сохранить файл','download');
+        const download=el('a',t('Сохранить файл'),'download');
         download.download=file.name;download.href=url;
         // Safari requires a fresh tap after asynchronously reading IndexedDB.
         const buttons=[download];
         if(navigator.canShare?.({files:[file]})){
-            buttons.unshift(button('Поделиться…',async()=>{
+            buttons.unshift(button(t('Поделиться…'),async()=>{
                 try{await navigator.share({files:[file],title:'HolyPad.db'});}
-                catch(e){if(e.name!=='AbortError')toast('Выберите «Сохранить файл»');}
+                catch(e){if(e.name!=='AbortError')toast(t('Выберите «Сохранить файл»'));}
             },'primary'));
         }
-        buttons.push(button('Закрыть',closeModal));
-        modal('Резервная копия',el('p','В файле HolyPad.db сохраняются песни, тональности и списки. На iPhone можно выбрать «Сохранить в Файлы» и папку iCloud Drive.'),row(...buttons));
+        buttons.push(button(t('Закрыть'),closeModal));
+        modal(t('Резервная копия'),el('p',t('В файле HolyPad.db сохраняются песни, тональности и списки. На iPhone можно выбрать «Сохранить в Файлы» и папку iCloud Drive.')),row(...buttons));
         const cleanup=new MutationObserver(()=>{
             if(!download.isConnected){URL.revokeObjectURL(url);cleanup.disconnect();}
         });
         cleanup.observe(dialog,{childList:true});
-    }catch(e){toast('Не удалось создать копию: '+e.message);}
+    }catch(e){toast(t('Не удалось создать копию: ')+e.message);}
 }
 
 function chooseBackup(){
@@ -47,23 +47,23 @@ function chooseBackup(){
         const file=picker.files[0];if(!file)return;
         try{
             const copy=await Catalog.inspect(file);
-            modal('Восстановить каталог?',el('p','Песен в копии: '+copy.songs.length+'. Списков на служение: '+copy.lists.length+'. Текущий каталог будет заменён.'),
-                row(button('Отмена',closeModal),button('Восстановить',async()=>{
+            modal(t('Восстановить каталог?'),el('p',t('Песен в копии: ')+copy.songs.length+t('. Списков на служение: ')+copy.lists.length+t('. Текущий каталог будет заменён.')),
+                row(button(t('Отмена'),closeModal),button(t('Восстановить'),async()=>{
                     if(saving)return;
                     saving=true;
-                    try{data=await Catalog.restore(copy);draft=null;localStorage.removeItem('draft');list=0;selected=0;closeModal();setTab('songs');updates?.postMessage('changed');toast('Каталог восстановлен');}
-                    catch(e){toast('Не удалось восстановить копию: '+e.message);}
+                    try{data=await Catalog.restore(copy);draft=null;localStorage.removeItem('draft');list=0;selected=0;closeModal();setTab('songs');updates?.postMessage('changed');toast(t('Каталог восстановлен'));}
+                    catch(e){toast(t('Не удалось восстановить копию: ')+e.message);}
                     finally{saving=false;}
                 },'primary')));
-        }catch(e){toast('Не удалось прочитать копию: '+e.message);}
+        }catch(e){toast(t('Не удалось прочитать копию: ')+e.message);}
     };
     picker.click();
 }
 let offlineReady=false;
 function installHelp(){
-    modal('HolyPad на iPhone',el('p','В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить». Затем откройте HolyPad с иконки.'),
-        el('p',offlineReady?'Приложение готово к работе без интернета.':'Для первой загрузки и подготовки офлайн-режима нужен интернет.'),
-        el('p','Для переноса песен между браузером и установленной версией используйте резервную копию.'),button('Готово',closeModal));
+    modal(t('HolyPad на iPhone'),el('p',t('В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить». Затем откройте HolyPad с иконки.')),
+        el('p',offlineReady?t('Приложение готово к работе без интернета.'):t('Для первой загрузки и подготовки офлайн-режима нужен интернет.')),
+        el('p',t('Для переноса песен между браузером и установленной версией используйте резервную копию.')),button(t('Готово'),closeModal));
 }
 if('serviceWorker' in navigator){
     const workers=navigator.serviceWorker;
@@ -81,12 +81,13 @@ if('serviceWorker' in navigator){
         const next=version.split('.').map(Number);
         const change=next.map((value,i)=>value-current[i]).find(value=>value!==0);
         if(!(change>0))return;
-        banner.querySelector('span').textContent='Доступно обновление HolyPad '+version;
+        banner.dataset.version=version;
+        applyLanguage();
         banner.hidden=false;
     });
     by('update-later').onclick=()=>{declined=waiting;banner.hidden=true;};
     by('update-apply').onclick=()=>{
-        if(saving){toast('Дождитесь сохранения песни');return;}
+        if(saving){toast(t('Дождитесь сохранения песни'));return;}
         persistDraft();
         if(!waiting||waiting.state==='redundant'||waiting.state==='activated'){location.reload();return;}
         applying=true;
@@ -112,5 +113,5 @@ if('serviceWorker' in navigator){
         window.setInterval(()=>{if(!document.hidden)check();},30*60*1000);
         check();
         return workers.ready;
-    }).then(()=>{offlineReady=true;}).catch(()=>toast('Не удалось подготовить офлайн-режим. Откройте HolyPad ещё раз с интернетом.'));
+    }).then(()=>{offlineReady=true;}).catch(()=>toast(t('Не удалось подготовить офлайн-режим. Откройте HolyPad ещё раз с интернетом.')));
 }
