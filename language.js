@@ -2,6 +2,16 @@
 
 // Translate only interface strings. Catalog entries and drafts are user data.
 const english = {
+    "Одна колонка": "One column",
+    "Две колонки": "Two columns",
+    "В веб-приложении автоматическая загрузка текста и аккордов с HolyChords не работает.": "The web app cannot import lyrics and chords from HolyChords automatically.",
+    "Откройте HolyChords.pro в Safari и найдите песню. Убедитесь, что аккорды видны над текстом.": "Open HolyChords.pro in Safari and find the song. Check that the chords are visible above the lyrics.",
+    "Над песней нажмите значок с двумя листами «Скопировать текст». На узком экране кнопка может быть в другом ряду.": "Above the song, tap the two-page Copy text icon. It may be on another row on a narrow screen.",
+    "Вернитесь в HolyPad и нажмите «Из буфера». Разрешите вставку, если iPhone спросит.": "Return to HolyPad and tap “Paste”. Allow pasting if your iPhone asks.",
+    "Если вставка не сработала, удерживайте палец в поле ввода и выберите «Вставить». Проверьте название, тональность и аккорды. Нажмите «Сохранить песню».": "If needed, touch and hold the text field and choose Paste. Check the title, key and chords, then tap Save song.",
+    "Кнопка «Скопировать текст» с двумя листами справа": "Copy text button with two pages on the right",
+    "Открыть HolyChords": "Open HolyChords",
+
     "Назад": "Back",
     "Меню": "Menu",
     "Все песни": "All songs",
@@ -73,7 +83,7 @@ const english = {
     "Восстановить из файла .db": "Restore from a .db file",
     "На экран «Домой»": "Add to Home Screen",
     "Закрыть": "Close",
-    "Буквы A–G": "Letters A–G",
+    "Буквы A–H": "Letters A–H",
     "Ступени 1–7": "Numbers 1–7",
     "Без капо": "No capo",
     " лад": " fret",

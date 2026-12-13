@@ -100,7 +100,7 @@ const Catalog = (() => {
     }
     function key(value) {
         if (typeof value !== 'string' || !/^[A-GH][#b]?m?$/.test(value)) throw Error(t('Некорректная тональность'));
-        return value;
+        return Chords.normalizeKey(value);
     }
     function change(action, p) {
         return transact(true, db => {
@@ -109,9 +109,9 @@ const Catalog = (() => {
                 case 'song': {
                     const title = nonempty(p.title,t('Введите название песни'));
                     nonempty(p.body,t('Введите текст песни'));
-                    const values = [title, p.author.trim(), key(p.key), p.body];
+                    const values = [title, p.author.trim(), key(p.key), Chords.normalizeBody(p.body)];
                     if (id) {
-                        db.run('DELETE FROM song_keys WHERE song_id=? AND EXISTS(SELECT 1 FROM songs WHERE id=? AND song_key<>?)',[id,id,p.key]);
+                        db.run("DELETE FROM song_keys WHERE song_id=? AND EXISTS(SELECT 1 FROM songs WHERE id=? AND (CASE song_key WHEN 'B' THEN 'H' WHEN 'Bm' THEN 'Hm' ELSE song_key END)<>?)",[id,id,key(p.key)]);
                         db.run('UPDATE songs SET title=?,author=?,song_key=?,body=? WHERE id=?',[...values,id]);
                         if (!db.getRowsModified()) throw Error(t('Эта песня уже удалена'));
                     } else {
@@ -165,8 +165,8 @@ const Catalog = (() => {
     function restore(copy) {
         return transact(true,db=>{
             db.run('DELETE FROM setlists; DELETE FROM songs');
-            for (const s of copy.songs) db.run('INSERT INTO songs(id,title,author,song_key,body,favorite) VALUES(?,?,?,?,?,?)',[s.id,s.title,s.author||'',s.song_key,s.body,s.favorite?1:0]);
-            for (const k of copy.keys) db.run('INSERT INTO song_keys VALUES(?,?)',[k.song_id,k.selected_key]);
+            for (const s of copy.songs) db.run('INSERT INTO songs(id,title,author,song_key,body,favorite) VALUES(?,?,?,?,?,?)',[s.id,s.title,s.author||'',key(s.song_key),Chords.normalizeBody(s.body),s.favorite?1:0]);
+            for (const k of copy.keys) db.run('INSERT INTO song_keys VALUES(?,?)',[k.song_id,key(k.selected_key)]);
             for (const l of copy.lists) db.run('INSERT INTO setlists VALUES(?,?)',[l.id,l.name]);
             for (const m of copy.members) db.run('INSERT INTO setlist_songs VALUES(?,?,?)',[m.setlist_id,m.song_id,m.position]);
             return catalog(db);

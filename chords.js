@@ -1,16 +1,38 @@
 const Chords = (() => {
-    const sharp = 'C C# D D# E F F# G G# A A# B'.split(' ');
-    const flat = 'C Db D Eb E F Gb G Ab A Bb B'.split(' ');
-    const keys = 'C C# Db D D# Eb E F F# Gb G G# Ab A A# Bb B'.split(' ');
+    const sharp = 'C C# D D# E F F# G G# A A# H'.split(' ');
+    const flat = 'C Db D Eb E F Gb G Ab A Bb H'.split(' ');
+    const keys = 'C C# Db D D# Eb E F F# Gb G G# Ab A A# Bb H'.split(' ');
     const flatKeys = new Set('F Bb Eb Ab Db Gb Cm Dm Gm Fm Bbm Ebm Abm Dbm Gbm'.split(' '));
-    const notes = {H:11,Cb:11,'B#':0,'E#':5,Fb:4};
+    const notes = {B:11,H:11,'H#':0,Cb:11,'B#':0,'E#':5,Fb:4};
     flat.forEach((note,i)=>notes[note]=i);sharp.forEach((note,i)=>notes[note]=i);
     const pat=/^([A-GH][#b]?)((?:maj|min|dim|aug|sus|add|omit|no|alt|m|M|\d|[#b+°øΔ()\-,])*)(?:\/([A-GH][#b]?))?$/;
     const section=/^\s*[[({]?\s*(куплет|припев|бридж|мост|вступление|проигрыш|концовка|кода|интро|аутро|verse|chorus|bridge|intro|outro|interlude|pre-chorus|tag)(?:\s|:|\d|[\])}]|$)/i;
     function parse(v){const g=pat.exec(v.replace(/♯/g,'#').replace(/♭/g,'b')); return g&&g[1] in notes&&(!g[3]||g[3] in notes)?g:null;}
     function pitch(k){return notes[k.replace(/m$/,'')];}
+    // B natural (including a slash bass) is H. Bb is a distinct note.
+    function normalizeKey(key){return key.replace(/^B(?![b♭])/,'H');}
+    function normalizeChord(token){
+        return token.replace(/(^|\/)B(?![b♭])/g,'$1H');
+    }
+    function normalizeBody(body){
+        if(!body.includes('B'))return body;
+        return body.split('\n').map(line=>{
+            if(!line.includes('B')||line.startsWith('!текст! '))return line;
+            const prefix=line.startsWith('!аккорды! ')?'!аккорды! ':'';
+            let raw=line.slice(prefix.length);
+            const parts=tokens(raw,!!prefix);
+            if(!parts.length&&!prefix)return raw.replace(/\[([^\][\n]+)\]/g,
+                (full,token)=>parse(token)?'['+normalizeChord(token)+']':full);
+            for(const {pos,token} of parts){
+                const updated=normalizeChord(token);
+                if(updated!==token)raw=raw.slice(0,pos)+updated+raw.slice(pos+token.length);
+            }
+            return prefix+raw;
+        }).join('\n');
+    }
     function shift(v,steps,flats){
-        const g=parse(v);if(!g||steps%12===0)return v;
+        const g=parse(v);if(!g)return v;
+        if(steps%12===0)return normalizeChord(v);
         const names=flats?flat:sharp;
         const root=n=>names[(notes[n]+(steps%12)+12)%12];
         return root(g[1])+g[2]+(g[3]?'/'+root(g[3]):'');
@@ -28,7 +50,7 @@ const Chords = (() => {
         return out;
     }
     function capoKey(sounding,fret){
-        if(!fret)return sounding;
+        if(!fret)return normalizeKey(sounding);
         const minor=sounding.endsWith('m'),index=(pitch(sounding)-fret+12)%12;
         let flats=sounding.includes('b');
         if(!/[#b]/.test(sounding))flats=(minor?[3,10]:[1,3,8,10]).includes(index);
@@ -98,9 +120,9 @@ const Chords = (() => {
         for(const [kind,line] of sheet(body,'C','C')){
             if(kind!=='chord')continue;
             const first=tokens(line,true)[0];
-            if(first){const g=parse(first.token);return (g[1]==='H'?'B':g[1])+(/^m(?!aj)/.test(g[2])?'m':'');}
+            if(first){const g=parse(first.token);return normalizeKey(g[1])+(/^m(?!aj)/.test(g[2])?'m':'');}
         }
         return '';
     }
-    return {keys,shift,flatKeys,sheet,infer,capoKey,degreeChord};
+    return {keys,normalizeKey,normalizeBody,shift,flatKeys,sheet,infer,capoKey,degreeChord};
 })();

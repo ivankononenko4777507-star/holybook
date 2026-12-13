@@ -28,7 +28,10 @@ async function write(action,params,fn){
     }catch(e){toast(e.message);}
     finally{saving=false;}
 }
-function song(){return data.songs.find(s=>s.id===selected);}
+function song(){
+    const s=data.songs.find(item=>item.id===selected);
+    return s&&{...s,song_key:Chords.normalizeKey(s.song_key),current_key:Chords.normalizeKey(s.current_key)};
+}
 function currentList(){return data.lists.find(s=>s.id===list);}
 function memberIds(){return data.members.filter(m=>m.setlist_id===list).map(m=>m.song_id);}
 async function refreshCatalog(){
@@ -103,8 +106,7 @@ function detail(){
     meta.textContent=[s.author,t('Оригинал ')+s.song_key,t('Выбрана ')+s.current_key,mode.fret?t('Играть ')+mode.shapes:''].filter(Boolean).join(' · ');
     const sheet=el('div','','sheet');
     const rowsFor=show=>Chords.sheet(s.body,s.song_key,mode.shapes,mode.numbers,show);
-    for(const [kind,line] of rowsFor(mode.visible))
-        sheet.append(el('div',line||'\u00a0',kind));
+    const lines=rowsFor(mode.visible);
     currentPrint=()=>{
         const print=show=>{
             closeModal();
@@ -121,6 +123,7 @@ function detail(){
         zoom=Math.max(11,Math.min(32,zoom+delta));
         localStorage.setItem('zoom',zoom);
         sheet.style.fontSize=zoom+'px';
+        columns.refresh();
     };
     const stepper=el('div','','font-stepper');
     stepper.setAttribute('role','group');stepper.setAttribute('aria-label',t('Размер шрифта'));
@@ -130,24 +133,42 @@ function detail(){
     }
     const caption=el('span',t('аА'));caption.setAttribute('aria-hidden','true');stepper.append(caption);
     mode.panel.append(stepper);
-    view.append(sheet,row(mode.toggle,button(t('Редактировать'),()=>beginEditor(s))));
+    const columns=SongColumns.mount(sheet,lines);
+    const actions=row(mode.toggle,columns.toggle,button(t('Редактировать'),()=>beginEditor(s)));
+    actions.classList.add('sheet-actions');
+    view.append(sheet,actions);
+    columns.refresh();
 }
 function persistDraft(){if(draft){try{localStorage.setItem('draft',JSON.stringify(draft));}catch(e){/* The saved catalog remains available if draft storage is full. */}}}
 function beginEditor(s){
     let old;try{old=JSON.parse(localStorage.getItem('draft'));}catch(e){}
     const start=resume=>{draft=resume?old:{id:s?s.id:0,title:s?s.title:'',author:s?s.author:'',key:s?s.song_key:'G',body:s?s.body:''};
+        draft.key=Chords.normalizeKey(draft.key);
+        draft.body=Chords.normalizeBody(draft.body);
         screen='edit';render();window.scrollTo(0,0);};
     if(old&&old.id===(s?s.id:0))modal(t('Открыть черновик?'),row(button(t('Начать заново'),()=>{closeModal();localStorage.removeItem('draft');start(false);}),button(t('Открыть'),()=>{closeModal();start(true);},'primary')));
     else start(false);
 }
 function editor(){
     view.append(el('h1',draft.id?t('Редактировать песню'):t('Добавить песню')));
-    const getLink=()=>{const v=el('input');v.type='url';v.placeholder='https://holychords.pro/5378';
-        modal(t('Песня из HolyChords'),el('p',t('Откройте песню, нажмите на значок копирования над аккордами и вернитесь сюда. Затем нажмите «Из буфера».')),v,row(button(t('Отмена'),closeModal),button(t('Открыть песню'),()=>{
-            let url;try{url=new URL(v.value.trim());}catch{}
-            if(!url||url.protocol!=='https:'||!['holychords.pro','www.holychords.pro'].includes(url.hostname)||!/^\/\d+\/?$/.test(url.pathname)||url.username||url.password||url.port){toast(t('Введите ссылку на песню с holychords.pro'));return;}
-            persistDraft();window.open(url.href,'_blank','noopener,noreferrer');closeModal();
-        },'primary')));v.focus();};
+    const getLink=()=>{
+        persistDraft();
+        const guide=el('section','','copy-guide');
+        guide.append(el('small',t('В веб-приложении автоматическая загрузка текста и аккордов с HolyChords не работает.')));
+        const list=el('ol');
+        list.append(el('li',t('Откройте HolyChords.pro в Safari и найдите песню. Убедитесь, что аккорды видны над текстом.')));
+        const step=el('li',t('Над песней нажмите значок с двумя листами «Скопировать текст». На узком экране кнопка может быть в другом ряду.'));
+        const shot=el('img');
+        shot.src='copy-toolbar.png';shot.alt=t('Кнопка «Скопировать текст» с двумя листами справа');
+        const toolbar=el('span','','copy-toolbar');
+        toolbar.append(shot);step.append(toolbar);
+        list.append(step,el('li',t('Вернитесь в HolyPad и нажмите «Из буфера». Разрешите вставку, если iPhone спросит.')),el('li',t('Если вставка не сработала, удерживайте палец в поле ввода и выберите «Вставить». Проверьте название, тональность и аккорды. Нажмите «Сохранить песню».')));
+        guide.append(list);
+        const visit=button(t('Открыть HolyChords'),()=>window.open('https://holychords.pro/','_blank','noopener,noreferrer'));
+        const insert=button(t('Из буфера'),()=>{closeModal();pasteSong();},'primary');
+        modal(t('Песня из HolyChords'),guide,row(visit,insert),button(t('Закрыть'),closeModal));
+        dialog.scrollTop=0;
+    };
     view.append(row(button(t('Из HolyChords.pro'),getLink),button(t('Из буфера'),pasteSong)));
     for(const [name,label] of [['title',t('Название')],['author',t('Исполнитель')],['key',t('Оригинальная тональность')],['body',t('Текст и аккорды')]]){
         const lab=el('label',label);lab.htmlFor='field-'+name;let input;
@@ -156,11 +177,21 @@ function editor(){
             input=selectBox(ks.map(k=>[k,k]),draft.key,k=>{draft.key=k;persistDraft();});
         }else{
             input=el(name==='body'?'textarea':'input');input.value=draft[name];input.oninput=()=>{draft[name]=input.value;persistDraft();};
-            if(name==='body'){input.spellcheck=false;input.wrap='off';}
+            if(name==='body'){
+                input.spellcheck=false;input.wrap='off';
+                input.addEventListener('input',event=>{
+                    if(!['insertFromPaste','insertFromDrop','insertReplacementText'].includes(event.inputType))return;
+                    const value=Chords.normalizeBody(input.value);
+                    if(input.value!==value){
+                        const cursor=input.selectionStart;
+                        input.value=draft.body=value;input.setSelectionRange(cursor,cursor);persistDraft();
+                    }
+                });
+            }
         }
         input.id=lab.htmlFor;view.append(lab,input);
     }
-    const foot=el('div','','editorfoot');foot.append(button(t('Сохранить песню'),()=>write('song',draft,id=>{
+    const foot=el('div','','editorfoot');foot.append(button(t('Сохранить песню'),()=>write('song',{...draft,body:Chords.normalizeBody(draft.body)},id=>{
         localStorage.removeItem('draft');draft=null;selected=id;screen='detail';
     }),'primary'));view.append(foot);
 }
@@ -176,6 +207,7 @@ function receivedSong(p){
         text=lines.join('\n').replace(/^\n+|\n+$/g,'');
     }
     if(!text.trim()){toast(t('В буфере нет текста песни'));return;}
+    text=Chords.normalizeBody(text);
     const k=Chords.infer(text);
     const put=()=>{draft.title=title||draft.title;draft.author=author||draft.author;draft.body=text;draft.key=k||draft.key;persistDraft();render();};
     if(!k)confirmAction(t('В копии только слова. Вставить их?'),put,t('Вставить'));
@@ -217,6 +249,7 @@ function goBack(){
     return false;
 }
 function render(){
+    SongColumns.detach();
     clear(view);tabs.hidden=screen!=='library';by('back').hidden=screen==='library'&&!picking;
     by('all').className=tab==='songs'?'active':'';by('services').className=tab==='sets'?'active':'';
     if(screen==='library')library();else if(screen==='detail')detail();else editor();
