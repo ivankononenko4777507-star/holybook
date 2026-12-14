@@ -44,6 +44,7 @@ const english = {
     "Выбрана ": "Selected ",
     "Играть ": "Play ",
     "Нет текста для печати": "Nothing to print",
+    "Поддержать проект": "Support the project",
     "Печать": "Print",
     "С аккордами": "With chords",
     "Без аккордов": "Without chords",

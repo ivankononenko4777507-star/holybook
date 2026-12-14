@@ -237,7 +237,7 @@ function menu(){
     entries.push(entry(t('Сохранить резервную копию'),exportBackup),entry(t('Восстановить из файла .db'),chooseBackup),entry(t('На экран «Домой»'),installHelp),entry(t('Закрыть'),()=>{}));
     const languageItem=entry('Language '+language.toUpperCase(),toggleLanguage);
     languageItem.classList.add('language');
-    entries.splice(entries.length-1,0,languageItem);
+    entries.splice(entries.length-1,0,entry(t('Поддержать проект'),()=>window.open('https://ivankononenko4777507-star.github.io/HolyPad-download/donate.html','_blank','noopener,noreferrer')),languageItem);
     modal(t('Меню'),...entries);
 }
 function goBack(){
