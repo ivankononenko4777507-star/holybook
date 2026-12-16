@@ -2,6 +2,9 @@
 
 // Translate only interface strings. Catalog entries and drafts are user data.
 const english = {
+    "Тема": "Theme",
+    "День": "Day",
+    "Ночь": "Night",
     "Одна колонка": "One column",
     "Две колонки": "Two columns",
     "В веб-приложении автоматическая загрузка текста и аккордов с HolyChords не работает.": "The web app cannot import lyrics and chords from HolyChords automatically.",

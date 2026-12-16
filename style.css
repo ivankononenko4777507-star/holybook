@@ -79,3 +79,36 @@ header{flex-shrink:0}.app-mark{border-radius:8px;flex:none}
 #dialog:has(.copy-guide) button{font-size:14px;padding:8px 11px}
 
 .sheet{scroll-margin-top:calc(68px + env(safe-area-inset-top,0px))}
+/* The document palette never changes the printed page. */
+#dialog .entry.support,#dialog .entry.theme-switch{display:flex;align-items:center;gap:6px;min-height:44px;margin:6px 0;border-radius:20px}
+#dialog .entry.support{border:2px solid #d03247;color:#b7213b;justify-content:space-between;padding:5px 14px}
+.heart{font:23px/1 system-ui,sans-serif;color:#d62d47;flex:none}
+#dialog .entry.theme-switch{padding:5px 6px 5px 14px}
+.theme-switch span:first-child{margin-right:auto}
+.theme-switch span+span{font-size:14px;white-space:nowrap;padding:7px 10px;background:#e4f3f4;color:#076779;border-radius:18px}
+.theme-switch[aria-pressed=false] .day-option,.theme-switch[aria-pressed=true] .night-option{color:white;background:#06757b}
+@media (max-width:359px){
+ #dialog{padding:13px}
+ #dialog .entry.theme-switch{gap:4px;padding-left:9px}
+ .theme-switch span+span{padding:7px 6px}
+}
+@media screen{
+ html.night{color-scheme:dark;--panel:#142c36;--ink:#e2f2f4;--dim:#b3cbd2;--mist:#203d46;--teal:#68e2cf;--line:#35535c}
+ .night,.night .editorfoot{background:#10232c;color:var(--ink)}
+ .night header{background:linear-gradient(105deg,#07344d,#095447)}
+ .night :is(.sheet,.list,.song,input,select,textarea),.night #tabs,.night #dialog,.night #dialog .entry{color:var(--ink);background:var(--panel);border-color:var(--line)}
+ .night .list li{border-color:var(--line)}
+ .night :is(.muted,.num,.version,.empty,.music-field span,small,.copy-guide small){color:var(--dim)}
+ .night .chord{color:#75d5ff}
+ .night :is(.section,.tick,.download,a,.font-stepper span,.copy-guide li::marker){color:var(--teal)}
+ .night #tabs button{color:var(--dim)}
+ .night main :where(button:not(.song)),.night #dialog :where(button:not(.entry)),.night #dialog .language,.night .font-stepper,.night #app-update,.night #app-update button{background:var(--mist);color:var(--teal)}
+ .night main button.primary,.night #tabs .active,.night #dialog button.primary,.night main .sheet-actions button.split-toggle[aria-pressed=true]{color:white;background:#096e73}
+ .night main button.danger,.night #dialog button.danger{background:#4b2732;color:#ffadad}
+ .night #dialog .entry.support,.night .heart{color:#ff97a2;border-color:#ff7182}
+ .night .theme-switch .day-option{background:var(--mist);color:var(--dim)}
+ .night #overlay{background:#020a10a6}
+ .night .split-sheet:before{background:var(--line)}
+ .night input::placeholder,.night textarea::placeholder{color:#9cb7bf;opacity:1}
+ .night .copy-toolbar img{border-radius:11px}
+}

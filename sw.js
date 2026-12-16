@@ -1,7 +1,7 @@
 'use strict';
 
 const prefix='holybook:'+new URL(self.registration.scope).pathname+':';
-const cacheName=prefix+'1.10.10';
+const cacheName=prefix+'1.10.11';
 const files=['./','./index.html','./manifest.webmanifest','./catalog.js','./starter.sqlite3','./language.js','./app.js','./chords.js','./music.js','./style.css','./web.js','./copy-toolbar.png','./ivan-signature.png','./icon-180.png','./icon-192.png','./icon-512.png','./vendor/sql-wasm.js','./vendor/sql-wasm.wasm'];
 const shell=new URL('./index.html',self.registration.scope).href;
 self.addEventListener('install',event=>{

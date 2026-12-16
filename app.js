@@ -227,6 +227,25 @@ function printRows(rows){
     catch{paper.remove();toast(t('Откройте песню в Safari для печати.'));}
 }
 window.addEventListener('afterprint',()=>by('print-sheet')?.remove());
+function applyTheme(night){
+    document.documentElement.classList.toggle('night',night);
+    const meta=document.querySelector('meta[name="theme-color"]');
+    if(meta)meta.content=night?'#102830':'#008896';
+}
+applyTheme(localStorage.getItem('theme')==='night');
+
+function themeSwitch(){
+    const toggle=button('',()=>{
+        const night=!document.documentElement.classList.contains('night');
+        localStorage.setItem('theme',night?'night':'day');
+        applyTheme(night);
+        toggle.setAttribute('aria-pressed',String(night));
+    },'entry theme-switch');
+    toggle.setAttribute('aria-pressed',String(document.documentElement.classList.contains('night')));
+    toggle.append(el('span',t('Тема')),el('span','☀︎ '+t('День'),'day-option'),el('span','☾ '+t('Ночь'),'night-option'));
+    return toggle;
+}
+
 function menu(){
     const entries=[];
     if(screen==='detail')entries.push(entry(t('Печать'),currentPrint),entry(t('Удалить песню'),()=>confirmAction(t('Удалить песню из каталога?'),()=>write('removeSong',{id:selected},()=>{screen='library';}))));
@@ -237,7 +256,12 @@ function menu(){
     entries.push(entry(t('Сохранить резервную копию'),exportBackup),entry(t('Восстановить из файла .db'),chooseBackup),entry(t('На экран «Домой»'),installHelp),entry(t('Закрыть'),()=>{}));
     const languageItem=entry('Language '+language.toUpperCase(),toggleLanguage);
     languageItem.classList.add('language');
-    entries.splice(entries.length-1,0,entry(t('Поддержать проект'),()=>window.open('https://ivankononenko4777507-star.github.io/HolyPad-download/donate.html','_blank','noopener,noreferrer')),languageItem);
+    const support=entry(t('Поддержать проект'),()=>window.open('https://ivankononenko4777507-star.github.io/HolyPad-download/donate.html','_blank','noopener,noreferrer'));
+    support.classList.add('support');
+    const heart=el('span','♥','heart');
+    heart.setAttribute('aria-hidden','true');
+    support.append(heart);
+    entries.splice(entries.length-1,0,languageItem,themeSwitch(),support);
     modal(t('Меню'),...entries);
 }
 function goBack(){
