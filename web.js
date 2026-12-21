@@ -41,19 +41,31 @@ async function exportBackup(){
     }catch(e){toast(t('Не удалось создать копию: ')+e.message);}
 }
 
-function chooseBackup(){
+function chooseImport(){
     const picker=el('input');picker.type='file';picker.accept='.db,.sqlite,.sqlite3,application/octet-stream,application/vnd.sqlite3';
     picker.onchange=async()=>{
         const file=picker.files[0];if(!file)return;
         try{
             const copy=await Catalog.inspect(file);
-            modal(t('Восстановить каталог?'),el('p',t('Песен в копии: ')+copy.songs.length+t('. Списков на служение: ')+copy.lists.length+t('. Текущий каталог будет заменён.')),
-                row(button(t('Отмена'),closeModal),button(t('Восстановить'),async()=>{
+            modal(t('Добавить песни из файла?'),
+                el('p',t('Песен в файле: ')+copy.songs.length+t('. Списков на служение: ')+copy.lists.length+'.'),
+                el('p',t('Ваши песни и списки сохранятся. Песни с тем же названием и текстом повторно не добавятся.')),
+                row(button(t('Отмена'),closeModal),button(t('Добавить'),async()=>{
                     if(saving)return;
                     saving=true;
-                    try{data=await Catalog.restore(copy);draft=null;localStorage.removeItem('draft');list=0;selected=0;closeModal();setTab('songs');updates?.postMessage('changed');toast(t('Каталог восстановлен'));}
-                    catch(e){toast(t('Не удалось восстановить копию: ')+e.message);}
+                    let result;
+                    try{result=await Catalog.merge(copy);}
+                    catch{toast(t('Не удалось добавить песни. Каталог не изменён.'));return;}
                     finally{saving=false;}
+                    data=result.data;
+                    const {songs,lists,members}=result.added;
+                    closeModal();
+                    if(screen!=='edit')setTab('songs');
+                    if(songs||lists||members){
+                        updates?.postMessage('changed');
+                        modal(t('Импорт завершён'),el('p',t('Новых песен: ')+songs+t('. Новых списков: ')+lists+t('. Добавлено в списки: ')+members+'.'),
+                            button(t('Готово'),closeModal,'primary'));
+                    }else toast(t('В файле нет новых песен или списков'));
                 },'primary')));
         }catch(e){toast(t('Не удалось прочитать копию: ')+e.message);}
     };
@@ -68,6 +80,7 @@ function installHelp(){
 if('serviceWorker' in navigator){
     const workers=navigator.serviceWorker;
     const banner=by('app-update');
+    const installedVersion=document.querySelector('footer.version').textContent.split(' ').pop();
     let waiting=null, declined=null, applying=false;
     function offer(worker){
         if(!worker||!workers.controller||worker===declined)return;
@@ -76,10 +89,14 @@ if('serviceWorker' in navigator){
     }
     workers.addEventListener('message',event=>{
         const version=event.data?.version;
-        if(event.data?.type!=='release-version'||event.source!==waiting||waiting===declined||!/^\d+\.\d+\.\d+$/.test(version))return;
-        const current=document.querySelector('footer.version').textContent.split(' ').pop().split('.').map(Number);
+        if(event.data?.type==='updated'&&version===installedVersion&&event.source===workers.controller){
+            toast(t('HolyPad обновлён до версии ')+version);
+            return;
+        }
+        if(event.data?.type!=='release-version'||event.source!==waiting||waiting===declined||typeof version!=='string'||!/^\d+\.\d+\.\d+(?:\.\d+)?$/.test(version))return;
+        const current=installedVersion.split('.').map(Number);
         const next=version.split('.').map(Number);
-        const change=next.map((value,i)=>value-current[i]).find(value=>value!==0);
+        const change=[0,1,2,3].map(i=>(next[i]??0)-(current[i]??0)).find(Boolean);
         if(!(change>0))return;
         banner.dataset.version=version;
         applyLanguage();
@@ -113,5 +130,8 @@ if('serviceWorker' in navigator){
         window.setInterval(()=>{if(!document.hidden)check();},30*60*1000);
         check();
         return workers.ready;
-    }).then(()=>{offlineReady=true;}).catch(()=>toast(t('Не удалось подготовить офлайн-режим. Откройте HolyPad ещё раз с интернетом.')));
+    }).then(()=>{
+        offlineReady=true;
+        workers.controller?.postMessage({type:'opened',version:installedVersion});
+    }).catch(()=>toast(t('Не удалось подготовить офлайн-режим. Откройте HolyPad ещё раз с интернетом.')));
 }

@@ -141,8 +141,7 @@ const Catalog = (() => {
         });
     }
 
-    // Copy only known tables and columns into a fresh database when restoring.
-    // The imported schema and its triggers are never installed in the active catalog.
+    // Read only data from known tables. Never install the source schema or triggers.
     async function inspect(file) {
         await open;
         if (file.size > 64*1024*1024) throw Error(t('Размер копии превышает 64 МБ'));
@@ -151,26 +150,98 @@ const Catalog = (() => {
         const source = new engine.Database(input);
         try {
             source.run('PRAGMA trusted_schema=OFF; PRAGMA query_only=ON');
+            const invalid = () => { throw Error(t('Проверьте файл базы HolyPad. Каталог не изменён.')); };
             const tables = new Set(rows(source,'PRAGMA table_list').filter(t=>t.type==='table' && t.schema==='main').map(t=>t.name));
             if (!tables.has('songs')) throw Error(t('В файле нет каталога песен HolyPad'));
-            const songs = rows(source,'SELECT id,title,author,song_key,body,favorite FROM songs');
+            if(rows(source,'PRAGMA quick_check(1)')[0]?.quick_check!=='ok') invalid();
+            const hasFavorite = rows(source,"PRAGMA table_info('songs')").some(c=>c.name==='favorite');
+            const songs = rows(source,hasFavorite
+                ? 'SELECT id,title,author,song_key,body,favorite FROM songs ORDER BY id'
+                : 'SELECT id,title,author,song_key,body,0 AS favorite FROM songs ORDER BY id');
             const keys = tables.has('song_keys') ? rows(source,'SELECT song_id,selected_key FROM song_keys') : [];
-            const lists = tables.has('setlists') ? rows(source,'SELECT id,name FROM setlists') : [];
+            const lists = tables.has('setlists') ? rows(source,'SELECT id,name FROM setlists ORDER BY id') : [];
             const members = tables.has('setlist_songs') ? rows(source,'SELECT setlist_id,song_id,position FROM setlist_songs ORDER BY setlist_id,position,song_id') : [];
-            for (const s of songs) { nonempty(s.title,t('Пустое название в копии')); key(s.song_key); if(typeof s.body!=='string') throw Error(t('Повреждённый текст')); }
-            keys.forEach(k=>key(k.selected_key));
+            const ids = new Set(), listIds = new Set(), keyed = new Set();
+            for(const s of songs){
+                if(!Number.isSafeInteger(s.id)||ids.has(s.id)||(s.author!=null&&typeof s.author!=='string'))invalid();
+                ids.add(s.id);
+                nonempty(s.title,t('Пустое название в копии'));
+                nonempty(s.body,t('Повреждённый текст'));
+                s.song_key=key(s.song_key);
+                s.body=Chords.normalizeBody(s.body.replace(/\r\n?/g,'\n'));
+            }
+            for(const k of keys){
+                if(!ids.has(k.song_id)||keyed.has(k.song_id))invalid();
+                keyed.add(k.song_id);
+                k.selected_key=key(k.selected_key);
+            }
+            for(const l of lists){
+                if(!Number.isSafeInteger(l.id)||listIds.has(l.id))invalid();
+                listIds.add(l.id);
+                nonempty(l.name,t('Пустое название в копии'));
+            }
+            for(const m of members){
+                if(!listIds.has(m.setlist_id)||!ids.has(m.song_id)||!Number.isSafeInteger(m.position))invalid();
+            }
             return {songs,keys,lists,members};
         } finally { source.close(); }
     }
-    function restore(copy) {
+    // Match Windows: title + original song text. Do not collapse spaces inside
+    // a line: they align the chords. A different arrangement is a separate song.
+    function identity(s) {
+        const title=s.title.trim().toLowerCase().replace(/\s+/g,' ');
+        const body=Chords.normalizeBody(s.body.replace(/\r\n?/g,'\n')).trim()
+            .split('\n').map(line=>line.trimEnd()).join('\n');
+        return JSON.stringify([title,body]);
+    }
+    const listName = name => name.trim().toLowerCase();
+    function merge(copy) {
+        // Read the latest local snapshot inside the write transaction, even if
+        // another tab saved a song while the confirmation dialog was open.
         return transact(true,db=>{
-            db.run('DELETE FROM setlists; DELETE FROM songs');
-            for (const s of copy.songs) db.run('INSERT INTO songs(id,title,author,song_key,body,favorite) VALUES(?,?,?,?,?,?)',[s.id,s.title,s.author||'',key(s.song_key),Chords.normalizeBody(s.body),s.favorite?1:0]);
-            for (const k of copy.keys) db.run('INSERT INTO song_keys VALUES(?,?)',[k.song_id,key(k.selected_key)]);
-            for (const l of copy.lists) db.run('INSERT INTO setlists VALUES(?,?)',[l.id,l.name]);
-            for (const m of copy.members) db.run('INSERT INTO setlist_songs VALUES(?,?,?)',[m.setlist_id,m.song_id,m.position]);
-            return catalog(db);
+            const known=new Map(), existing=new Map(), lastPosition=new Map();
+            const songIds=new Map(), listIds=new Map();
+            const selected=new Map(copy.keys.map(k=>[k.song_id,k.selected_key]));
+            const added={songs:0,lists:0,members:0};
+            const lastId=()=>rows(db,'SELECT last_insert_rowid() AS id')[0].id;
+            for(const s of rows(db,'SELECT id,title,body FROM songs ORDER BY id DESC')) known.set(identity(s),s.id);
+            for(const l of rows(db,'SELECT id,name FROM setlists ORDER BY id DESC')) existing.set(listName(l.name),l.id);
+            for(const m of rows(db,'SELECT setlist_id,MAX(position) AS pos FROM setlist_songs GROUP BY setlist_id'))
+                lastPosition.set(m.setlist_id,m.pos);
+
+            for(const s of copy.songs){
+                const match=identity(s);
+                if(!known.has(match)){
+                    db.run('INSERT INTO songs(title,author,song_key,body,favorite) VALUES(?,?,?,?,?)',
+                        [s.title.trim(),s.author||'',s.song_key,s.body,s.favorite?1:0]);
+                    const id=lastId(), chosen=selected.get(s.id);
+                    known.set(match,id);
+                    if(chosen && chosen!==s.song_key && chosen.endsWith('m')===s.song_key.endsWith('m'))
+                        db.run('INSERT INTO song_keys(song_id,selected_key) VALUES(?,?)',[id,chosen]);
+                    added.songs++;
+                }
+                songIds.set(s.id,known.get(match));
+            }
+            for(const l of copy.lists){
+                const name=listName(l.name);
+                if(!existing.has(name)){
+                    db.run('INSERT INTO setlists(name) VALUES(?)',[l.name.trim()]);
+                    existing.set(name,lastId());
+                    added.lists++;
+                }
+                listIds.set(l.id,existing.get(name));
+            }
+            for(const m of copy.members){
+                const lid=listIds.get(m.setlist_id),sid=songIds.get(m.song_id);
+                const pos=(lastPosition.get(lid)??0)+1;
+                db.run('INSERT INTO setlist_songs(setlist_id,song_id,position) VALUES(?,?,?) ON CONFLICT(setlist_id,song_id) DO NOTHING',[lid,sid,pos]);
+                if(db.getRowsModified()){
+                    lastPosition.set(lid,pos);
+                    added.members++;
+                }
+            }
+            return {data:catalog(db),added};
         });
     }
-    return {read:()=>transact(false,catalog), change, inspect, restore, exportFile:()=>transact(false,db=>db.export())};
+    return {read:()=>transact(false,catalog), change, inspect, merge, exportFile:()=>transact(false,db=>db.export())};
 })();

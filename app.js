@@ -253,7 +253,7 @@ function menu(){
         entries.push(entry(t('Переименовать список'),()=>editName(t('Название списка'),currentList().name,name=>write('rename',{list,name}))),
             entry(t('Удалить список'),()=>confirmAction(t('Удалить список на служение? Песни останутся в каталоге.'),()=>write('removeList',{list},()=>{list=0;picking=false;}))));
     }
-    entries.push(entry(t('Сохранить резервную копию'),exportBackup),entry(t('Восстановить из файла .db'),chooseBackup),entry(t('На экран «Домой»'),installHelp),entry(t('Закрыть'),()=>{}));
+    entries.push(entry(t('Сохранить резервную копию'),exportBackup),entry(t('Импорт базы песен (.db)'),chooseImport),entry(t('На экран «Домой»'),installHelp),entry(t('Закрыть'),()=>{}));
     const languageItem=entry('Language '+language.toUpperCase(),toggleLanguage);
     languageItem.classList.add('language');
     const support=entry(t('Поддержать проект'),()=>window.open('https://ivankononenko4777507-star.github.io/HolyPad-download/donate.html','_blank','noopener,noreferrer'));
