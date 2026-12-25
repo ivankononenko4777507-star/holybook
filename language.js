@@ -33,6 +33,8 @@ const english = {
     "В этом списке пока нет песен": "This setlist is empty",
     "Добавьте первую песню или перенесите базу с компьютера.": "Add your first song or import a library from your computer.",
     "Выше": "Move up",
+    "Предыдущая песня": "Previous song",
+    "Следующая песня": "Next song",
     "Ниже": "Move down",
     "Список на служение": "Setlist",
     "+ Список": "+ Setlist",

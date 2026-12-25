@@ -55,12 +55,56 @@ function selectBox(values,value,onchange){
     n.value=value;n.onchange=()=>onchange(n.value);return n;
 }
 function openSong(id){selected=id;screen='detail';render();window.scrollTo(0,0);}
+function addSetNavigation(actions,id){
+    if(tab!=='sets'||picking||!currentList())return;
+    // Follow the set order, not the filtered search results.
+    const ids=memberIds(),at=ids.indexOf(id);
+    if(at<0||ids.length<2)return;
+    const nav=el('div','','set-navigation');
+    for(const step of [-1,1]){
+        const index=at+step;
+        if(index<0||index>=ids.length)continue;
+        const label=step<0?t('Предыдущая песня'):t('Следующая песня');
+        const arrow=button('',()=>openSong(ids[index]),step<0?'set-prev':'set-next');
+        arrow.title=label;
+        arrow.setAttribute('aria-label',label);
+        nav.append(arrow);
+    }
+    actions.classList.add('with-navigation');
+    actions.append(nav);
+}
+// The SQLite snapshot replaces song objects on every write. Cache only for
+// the lifetime of those objects, so an edit or import cannot leave stale hits.
+const searchCache=new WeakMap();
+function searchForm(text){
+    return text.normalize('NFC').toLowerCase().replace(/ё/g,'е')
+        .replace(/[\u00ad\u0300\u0301\u200b-\u200d\ufeff]/g,'')
+        .replace(/['’ʼ]/g,'')
+        .replace(/[\s.,!?;:…«»"“”()[\]{}–—‐‑-]+/g,' ').trim();
+}
+function searchable(song){
+    if(searchCache.has(song))return searchCache.get(song);
+    // Singers type complete words, even when a chord splits a syllable.
+    const body=song.body||'';
+    const lyrics=body.includes('[')
+        ? Chords.sheet(body,song.song_key,song.song_key,false,false).map(row=>row[1]).join('\n')
+        : body;
+    let text=searchForm(song.title+' '+(song.author||'')+' '+lyrics);
+    if(/[-‐‑]/.test(lyrics))text+=' '+searchForm(lyrics.replace(/[-‐‑]\s*/g,''));
+    if(lyrics!==body)text+=' '+searchForm(body);
+    searchCache.set(song,text);
+    return text;
+}
 function filtered(){
-    const words=query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    const words=searchForm(query).split(' ').filter(Boolean);
     const byId=new Map(data.songs.map(s=>[s.id,s]));
     const all=tab==='sets'&&!picking?memberIds().map(i=>byId.get(i)).filter(Boolean):
         data.songs.slice().sort((a,b)=>a.title.localeCompare(b.title,'ru')||a.id-b.id);
-    return all.filter(s=>words.every(w=>(s.title+' '+s.author+' '+s.body).toLocaleLowerCase().includes(w)));
+    if(!words.length)return all;
+    return all.filter(s=>{
+        const text=searchable(s);
+        return words.every(w=>text.includes(w));
+    });
 }
 function listRows(box){
     clear(box);const songs=filtered(),ids=memberIds();
@@ -94,6 +138,7 @@ function library(){
         view.append(row(button(picking?t('Готово'):t('Выбрать песни из каталога'),()=>{picking=!picking;query='';render();},'primary')));
     }else view.append(row(button(t('+ Добавить песню'),()=>beginEditor(null),'primary')));
     const search=el('input');search.type='search';search.placeholder=t('Поиск по названию, автору, тексту');search.setAttribute('aria-label',t('Поиск песен'));search.value=query;
+    search.value=query;
     const box=el('div');view.append(search,box);search.oninput=()=>{query=search.value;listRows(box);};listRows(box);
 }
 let currentPrint;
@@ -136,6 +181,7 @@ function detail(){
     const columns=SongColumns.mount(sheet,lines);
     const actions=row(mode.toggle,columns.toggle,button(t('Редактировать'),()=>beginEditor(s)));
     actions.classList.add('sheet-actions');
+    addSetNavigation(actions,s.id);
     view.append(sheet,actions);
     columns.refresh();
 }
